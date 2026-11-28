@@ -16,6 +16,8 @@ public sealed class GeoIpResolverCache
     private readonly ConcurrentDictionary<string, GeoIpInfoDto> _cache = new(StringComparer.OrdinalIgnoreCase);
     private readonly SemaphoreSlim _concurrency = new(4, 4);
 
+    public Func<string, string?>? OfflineCountryLookup { get; set; }
+
     public GeoIpInfoDto? TryGetCached(string ipAddress)
     {
         return _cache.TryGetValue(ipAddress, out var info) ? info : null;
@@ -62,6 +64,19 @@ public sealed class GeoIpResolverCache
 
         if (_cache.TryGetValue(ipAddress, out var cached))
             return cached;
+
+        var offlineCc = OfflineCountryLookup?.Invoke(ipAddress);
+        if (!string.IsNullOrWhiteSpace(offlineCc))
+        {
+            var offlineInfo = new GeoIpInfoDto
+            {
+                IpAddress = ipAddress,
+                CountryCode = offlineCc,
+                Org = "Offline GeoIP"
+            };
+            _cache[ipAddress] = offlineInfo;
+            return offlineInfo;
+        }
 
         await _concurrency.WaitAsync(ct).ConfigureAwait(false);
         try

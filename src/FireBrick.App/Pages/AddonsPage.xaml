@@ -1,0 +1,281 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="FireBrick.App.Pages.AddonsPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:models="using:FireBrick.Core.Models">
+
+    <Grid>
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel Spacing="16" HorizontalAlignment="Stretch" Padding="24,16,28,72">
+                <!-- Header -->
+                <StackPanel Spacing="4">
+                    <TextBlock Text="Add-ons Suite" Style="{ThemeResource TitleTextBlockStyle}" />
+                    <TextBlock Text="Modular security &amp; automation add-ons powered by Windows Defender Firewall and FireBrickService." Opacity="0.7" TextWrapping="Wrap" />
+                </StackPanel>
+
+                <!-- Quick Overview Strip -->
+                <Grid ColumnSpacing="12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <Border Grid.Column="0" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="8" Padding="14,12">
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="VPN Kill Switch" FontSize="12" Opacity="0.65" />
+                            <TextBlock x:Name="SummaryVpnText" Text="Off" FontSize="18" FontWeight="SemiBold" />
+                        </StackPanel>
+                    </Border>
+                    <Border Grid.Column="1" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="8" Padding="14,12">
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="Scheduled Rules" FontSize="12" Opacity="0.65" />
+                            <TextBlock x:Name="SummarySchedulesText" Text="0 rules" FontSize="18" FontWeight="SemiBold" />
+                        </StackPanel>
+                    </Border>
+                    <Border Grid.Column="2" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="8" Padding="14,12">
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="Offline GeoIP" FontSize="12" Opacity="0.65" />
+                            <TextBlock x:Name="SummaryGeoIpText" Text="Not installed" FontSize="18" FontWeight="SemiBold" />
+                        </StackPanel>
+                    </Border>
+                    <Border Grid.Column="3" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="8" Padding="14,12">
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="LAN Devices" FontSize="12" Opacity="0.65" />
+                            <TextBlock x:Name="SummaryLanText" Text="0 known" FontSize="18" FontWeight="SemiBold" />
+                        </StackPanel>
+                    </Border>
+                </Grid>
+
+                <!-- 1. VPN Kill Switch -->
+                <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="8" Padding="18">
+                    <StackPanel Spacing="14">
+                        <Grid ColumnSpacing="12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+
+                            <Border Width="36" Height="36" CornerRadius="8" Background="#1A3B82F6" VerticalAlignment="Top" Margin="0,2,0,0">
+                                <FontIcon Glyph="&#xE705;" FontSize="16" Foreground="#60A5FA" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+
+                            <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                                <TextBlock Text="VPN Kill Switch" FontWeight="SemiBold" FontSize="15" />
+                                <TextBlock Text="Monitors your VPN tunnel and locks down all outbound traffic (High Filtering) if the VPN disconnects, preventing IP leaks." FontSize="12" Opacity="0.72" TextWrapping="Wrap" />
+                                <TextBlock x:Name="VpnStatusText" Text="Checking VPN adapters..." FontSize="11" Opacity="0.6" TextWrapping="Wrap" />
+                            </StackPanel>
+
+                            <Border x:Name="VpnBadgeBorder" Grid.Column="2" Background="#1A10B981" CornerRadius="12" Padding="10,4" VerticalAlignment="Center" Visibility="Collapsed">
+                                <TextBlock x:Name="VpnBadgeText" Text="Connected" FontSize="11" FontWeight="SemiBold" Foreground="#34D399" />
+                            </Border>
+
+                            <ToggleSwitch x:Name="VpnKillSwitchToggle" Grid.Column="3" MinWidth="0" OnContent="Armed" OffContent="Off" Toggled="VpnSetting_Changed" VerticalAlignment="Center" />
+                        </Grid>
+
+                        <Border Background="{ThemeResource CardBackgroundFillColorSecondaryBrush}" CornerRadius="6" Padding="12">
+                            <StackPanel Spacing="8">
+                                <TextBlock Text="Target VPN Adapter (blank = auto-detect)" FontSize="12" Opacity="0.85" />
+                                <TextBox x:Name="VpnAdapterBox" PlaceholderText="e.g. Tailscale or WireGuard Tunnel" MaxWidth="360" HorizontalAlignment="Left" LostFocus="VpnAdapter_LostFocus" />
+                                <TextBlock x:Name="VpnDetectedText" Text="" FontSize="11" Opacity="0.65" TextWrapping="Wrap" />
+                                <CheckBox x:Name="VpnAutoRestoreCheck" Content="Auto-restore previous firewall profile when VPN reconnects" IsChecked="True" Checked="VpnSetting_Changed" Unchecked="VpnSetting_Changed" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </Border>
+
+                <!-- 2. Scheduled Rules & Focus Mode -->
+                <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="8" Padding="18">
+                    <StackPanel Spacing="14">
+                        <Grid ColumnSpacing="12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+
+                            <Border Width="36" Height="36" CornerRadius="8" Background="#1AA855F7" VerticalAlignment="Top" Margin="0,2,0,0">
+                                <FontIcon Glyph="&#xE823;" FontSize="16" Foreground="#C084FC" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+
+                            <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                                <TextBlock Text="Scheduled Rules &amp; Focus Mode" FontWeight="SemiBold" FontSize="15" />
+                                <TextBlock Text="Automatically applies and removes Windows Firewall allow/block rules during recurring time-of-day windows (e.g., work focus hours or overnight backups)." FontSize="12" Opacity="0.72" TextWrapping="Wrap" />
+                            </StackPanel>
+
+                            <Button Grid.Column="2" Content="Add Schedule" Style="{ThemeResource AccentButtonStyle}" Click="AddSchedule_Click" VerticalAlignment="Center" />
+                        </Grid>
+
+                        <TextBlock x:Name="SchedulesEmptyText" Text="No scheduled rules configured yet. Click 'Add Schedule' to block distracting apps during work hours or allow backups overnight." FontSize="12" Opacity="0.55" TextWrapping="Wrap" Visibility="Collapsed" />
+
+                        <ItemsControl x:Name="ScheduledRulesList">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="models:ScheduledRuleDto">
+                                    <Border Background="{ThemeResource CardBackgroundFillColorSecondaryBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="6" Padding="12" Margin="0,0,0,8">
+                                        <Grid ColumnSpacing="12">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <ToggleSwitch IsOn="{x:Bind Enabled, Mode=OneWay}" Toggled="ScheduleToggle_Toggled" Tag="{x:Bind Id}" MinWidth="0" OnContent="" OffContent="" VerticalAlignment="Center" />
+                                            <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                                    <TextBlock Text="{x:Bind Name}" FontWeight="SemiBold" />
+                                                    <TextBlock Text="{x:Bind DisplayApp}" FontSize="12" Opacity="0.7" VerticalAlignment="Center" />
+                                                </StackPanel>
+                                                <TextBlock Text="{x:Bind ScheduleDisplay}" FontSize="12" Opacity="0.75" />
+                                            </StackPanel>
+                                            <Border Grid.Column="2" Background="{ThemeResource ControlFillColorDefaultBrush}" CornerRadius="10" Padding="10,4" VerticalAlignment="Center">
+                                                <TextBlock Text="{x:Bind ActiveBadge}" FontSize="11" />
+                                            </Border>
+                                            <Button Grid.Column="3" Content="Delete" Click="DeleteSchedule_Click" Tag="{x:Bind Id}" VerticalAlignment="Center" />
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+
+                <!-- 3. Offline GeoIP & Geo-Blocking -->
+                <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="8" Padding="18">
+                    <StackPanel Spacing="14">
+                        <Grid ColumnSpacing="12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+
+                            <Border Width="36" Height="36" CornerRadius="8" Background="#1A10B981" VerticalAlignment="Top" Margin="0,2,0,0">
+                                <FontIcon Glyph="&#xE774;" FontSize="16" Foreground="#34D399" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+
+                            <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                                <TextBlock Text="Offline GeoIP &amp; Geo-Blocking" FontWeight="SemiBold" FontSize="15" />
+                                <TextBlock Text="Downloads a local DB-IP database for instant offline country lookups (even in High Filtering) and lets you block outbound traffic to selected countries." FontSize="12" Opacity="0.72" TextWrapping="Wrap" />
+                                <TextBlock x:Name="GeoIpStatusText" Text="Checking offline database..." FontSize="11" Opacity="0.6" TextWrapping="Wrap" />
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                <ProgressRing x:Name="GeoIpProgressRing" IsActive="False" Width="20" Height="20" Visibility="Collapsed" />
+                                <Button x:Name="DownloadGeoIpBtn" Content="Download / Update DB" Click="DownloadGeoIp_Click" />
+                            </StackPanel>
+                        </Grid>
+
+                        <Border Background="{ThemeResource CardBackgroundFillColorSecondaryBrush}" CornerRadius="6" Padding="12">
+                            <Grid ColumnSpacing="10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBox x:Name="GeoBlockCountriesBox" Header="Blocked Country Codes (ISO-2, comma-separated)" PlaceholderText="e.g. KP, RU, CN" />
+                                <Button Grid.Column="1" Content="Apply Geo-Block" Style="{ThemeResource AccentButtonStyle}" VerticalAlignment="Bottom" Click="ApplyGeoBlock_Click" />
+                            </Grid>
+                        </Border>
+                    </StackPanel>
+                </Border>
+
+                <!-- 4. LAN & Rogue Device Monitor -->
+                <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="8" Padding="18">
+                    <StackPanel Spacing="14">
+                        <Grid ColumnSpacing="12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+
+                            <Border Width="36" Height="36" CornerRadius="8" Background="#1AF59E0B" VerticalAlignment="Top" Margin="0,2,0,0">
+                                <FontIcon Glyph="&#xE839;" FontSize="16" Foreground="#FBBF24" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+
+                            <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                                <TextBlock Text="LAN &amp; Rogue Device Monitor" FontWeight="SemiBold" FontSize="15" />
+                                <TextBlock Text="Snapshots your local subnet's ARP/neighbor table and flags newly discovered unknown MAC addresses so you can spot rogue devices." FontSize="12" Opacity="0.72" TextWrapping="Wrap" />
+                            </StackPanel>
+
+                            <Button Grid.Column="2" Content="Scan LAN Now" Click="ScanLan_Click" VerticalAlignment="Center" />
+                        </Grid>
+
+                        <TextBlock x:Name="LanEmptyText" Text="No LAN devices recorded yet. Click 'Scan LAN Now' to snapshot your local subnet." FontSize="12" Opacity="0.55" TextWrapping="Wrap" Visibility="Collapsed" />
+
+                        <ListView x:Name="LanDevicesList" MaxHeight="240" SelectionMode="None">
+                            <ListView.ItemTemplate>
+                                <DataTemplate x:DataType="models:LanDeviceDto">
+                                    <Grid ColumnSpacing="12" Padding="4,6">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="130" />
+                                            <ColumnDefinition Width="150" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="110" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="{x:Bind IpAddress}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="1" Text="{x:Bind MacAddress}" FontSize="12" Opacity="0.8" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="2" Text="{x:Bind InterfaceName}" FontSize="11" Opacity="0.65" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="3" Text="{x:Bind TrustBadge}" FontSize="12" VerticalAlignment="Center" />
+                                        <Button Grid.Column="4" Content="Trust" FontSize="11" Padding="10,4" Click="TrustLanDevice_Click" Tag="{x:Bind MacAddress}" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ListView.ItemTemplate>
+                        </ListView>
+                    </StackPanel>
+                </Border>
+
+                <!-- 5. Threat Intel (VirusTotal / AbuseIPDB) -->
+                <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="8" Padding="18">
+                    <StackPanel Spacing="14">
+                        <Grid ColumnSpacing="12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+
+                            <Border Width="36" Height="36" CornerRadius="8" Background="#1AEF4444" VerticalAlignment="Top" Margin="0,2,0,0">
+                                <FontIcon Glyph="&#xEA18;" FontSize="16" Foreground="#F87171" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+
+                            <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                                <TextBlock Text="Threat Intel (VirusTotal &amp; AbuseIPDB)" FontWeight="SemiBold" FontSize="15" />
+                                <TextBlock Text="Uses your own free API keys to check any executable's SHA-256 hash on VirusTotal or any remote IP's abuse score on AbuseIPDB." FontSize="12" Opacity="0.72" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Grid>
+
+                        <Border Background="{ThemeResource CardBackgroundFillColorSecondaryBrush}" CornerRadius="6" Padding="12">
+                            <StackPanel Spacing="12">
+                                <Grid ColumnSpacing="10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <PasswordBox x:Name="VirusTotalKeyBox" Header="VirusTotal API Key" PlaceholderText="Optional x-apikey" />
+                                    <PasswordBox x:Name="AbuseIpDbKeyBox" Grid.Column="1" Header="AbuseIPDB API Key" PlaceholderText="Optional API v2 key" />
+                                    <Button Grid.Column="2" Content="Save Keys" VerticalAlignment="Bottom" Click="SaveThreatIntelKeys_Click" />
+                                </Grid>
+
+                                <Grid ColumnSpacing="10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBox x:Name="ThreatTargetBox" Header="Quick Reputation Check" PlaceholderText="Enter IP (e.g. 1.2.3.4) or full .exe path or SHA-256" />
+                                    <Button Grid.Column="1" Content="Check" Style="{ThemeResource AccentButtonStyle}" VerticalAlignment="Bottom" Click="CheckThreatIntel_Click" />
+                                </Grid>
+
+                                <TextBlock x:Name="ThreatResultText" Text="" FontSize="12" Opacity="0.85" TextWrapping="Wrap" Visibility="Collapsed" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</Page>

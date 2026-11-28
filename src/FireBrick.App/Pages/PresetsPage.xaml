@@ -7,7 +7,7 @@
 
     <Grid>
         <ScrollViewer VerticalScrollBarVisibility="Auto">
-            <StackPanel Spacing="20" MaxWidth="1120" Padding="24,16,28,72">
+            <StackPanel Spacing="20" HorizontalAlignment="Stretch" Padding="24,16,28,72">
                 <StackPanel Spacing="4">
                     <TextBlock Text="Presets &amp; Temporary Rules" Style="{ThemeResource TitleTextBlockStyle}" />
                     <TextBlock Text="One-click rule packs for hardening or onboarding, plus auto-expiring temporary rules." Opacity="0.7" />
@@ -84,7 +84,6 @@
             x:Name="PresetsInfoBar"
             VerticalAlignment="Bottom"
             HorizontalAlignment="Stretch"
-            MaxWidth="1120"
             Margin="24,0,28,16"
             Background="{ThemeResource SolidBackgroundFillColorSecondaryBrush}"
             IsOpen="False"

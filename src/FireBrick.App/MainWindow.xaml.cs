@@ -3,6 +3,7 @@ using System.Runtime.InteropServices;
 using FireBrick.App.Pages;
 using FireBrick.App.Services;
 using FireBrick.App.Windows;
+using FireBrick.Core.Localization;
 using FireBrick.Core.Models;
 using Microsoft.UI;
 using Microsoft.UI.Windowing;
@@ -23,6 +24,12 @@ public sealed partial class MainWindow : Window
     private TrayFlyoutWindow? _trayFlyout;
     private bool _isExiting;
     private bool _shownMinimizeHint;
+    private bool _isRestoringBounds;
+    private bool _isMaximized;
+    private bool _firstRunDialogShown;
+    private PointInt32? _lastRestoredPos;
+    private SizeInt32? _lastRestoredSize;
+    private CancellationTokenSource? _saveBoundsCts;
     private FirewallProfileMode _lastProfile = FirewallProfileMode.LowFiltering;
     private NotificationMode _lastNotif = NotificationMode.DisplayNotifications;
 
@@ -45,11 +52,12 @@ public sealed partial class MainWindow : Window
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(AppTitleBar);
 
-        AppWindow.Resize(new SizeInt32(1240, 820));
+        RestoreWindowBounds();
         var iconPath = Path.Combine(AppContext.BaseDirectory, "Assets", "FireBrick.ico");
         if (File.Exists(iconPath)) AppWindow.SetIcon(iconPath);
         var logoPath = Path.Combine(AppContext.BaseDirectory, "Assets", "FireBrick.png");
         if (File.Exists(logoPath)) TitleLogoImage.Source = new BitmapImage(new Uri(logoPath));
+        AppWindow.Changed += OnAppWindowChanged;
         AppWindow.Closing += OnAppWindowClosing;
 
         ApplyThemeFromSettings();
@@ -68,24 +76,279 @@ public sealed partial class MainWindow : Window
         svc.NotificationModeChanged += OnNotificationModeChanged;
 
         NavView.SelectedItem = NavView.MenuItems[0];
+        LocalizationService.Instance.LanguageChanged += OnLanguageChanged;
+        RootGrid.Loaded += OnRootGridLoaded;
 
         _ = SyncTrayStateAsync();
+    }
+
+    private void OnLanguageChanged(object? sender, string langCode)
+    {
+        DispatcherQueue.TryEnqueue(UpdateLocalizedChrome);
+    }
+
+    private void UpdateLocalizedChrome()
+    {
+        if (NavView.SettingsItem is NavigationViewItem settingsItem)
+        {
+            settingsItem.Content = LocalizationService.Instance.T("Nav.Settings");
+        }
+        Title = $"FireBrick — {LocalizationService.Instance.T("App.Subtitle")}";
+    }
+
+    private async void OnRootGridLoaded(object sender, RoutedEventArgs e)
+    {
+        UpdateLocalizedChrome();
+        await MaybeShowFirstRunLanguageDialogAsync();
+    }
+
+    private async Task MaybeShowFirstRunLanguageDialogAsync()
+    {
+        if (_firstRunDialogShown) return;
+        var cfg = FirewallBackendService.Instance.GetSettings();
+        if (cfg.HasSelectedLanguage) return;
+        if (!AppWindow.IsVisible || RootGrid.XamlRoot == null) return;
+
+        _firstRunDialogShown = true;
+
+        var selectedCode = LocalizationService.NormalizeCode(cfg.Language);
+        var loc = LocalizationService.Instance;
+
+        var titleText = new TextBlock
+        {
+            Text = loc.Preview(selectedCode, "FirstRun.Title"),
+            FontSize = 18,
+            FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
+            VerticalAlignment = VerticalAlignment.Center
+        };
+
+        var headerRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 };
+        headerRow.Children.Add(new FontIcon { Glyph = "\uE774", FontSize = 20, VerticalAlignment = VerticalAlignment.Center });
+        headerRow.Children.Add(titleText);
+
+        var subtitleText = new TextBlock
+        {
+            Text = loc.Preview(selectedCode, "FirstRun.Subtitle"),
+            FontSize = 13,
+            Opacity = 0.75,
+            TextWrapping = TextWrapping.Wrap
+        };
+
+        var labelText = new TextBlock
+        {
+            Text = loc.Preview(selectedCode, "FirstRun.LanguageLabel"),
+            FontSize = 12,
+            FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
+            Margin = new Thickness(0, 4, 0, 0)
+        };
+
+        var langCombo = new ComboBox
+        {
+            HorizontalAlignment = HorizontalAlignment.Stretch
+        };
+        int defaultIdx = 0;
+        for (int i = 0; i < LocalizationService.SupportedLanguages.Count; i++)
+        {
+            var lang = LocalizationService.SupportedLanguages[i];
+            langCombo.Items.Add(new ComboBoxItem { Content = lang.DisplayName, Tag = lang.Code });
+            if (string.Equals(lang.Code, selectedCode, StringComparison.OrdinalIgnoreCase))
+                defaultIdx = i;
+        }
+        langCombo.SelectedIndex = defaultIdx;
+
+        var body = new StackPanel { Spacing = 10, MinWidth = 360 };
+        body.Children.Add(subtitleText);
+        body.Children.Add(labelText);
+        body.Children.Add(langCombo);
+
+        var dialog = new ContentDialog
+        {
+            Title = headerRow,
+            Content = body,
+            PrimaryButtonText = loc.Preview(selectedCode, "FirstRun.Continue"),
+            DefaultButton = ContentDialogButton.Primary,
+            XamlRoot = RootGrid.XamlRoot
+        };
+
+        langCombo.SelectionChanged += (_, _) =>
+        {
+            if (langCombo.SelectedItem is ComboBoxItem item && item.Tag is string code)
+            {
+                selectedCode = LocalizationService.NormalizeCode(code);
+                titleText.Text = loc.Preview(selectedCode, "FirstRun.Title");
+                subtitleText.Text = loc.Preview(selectedCode, "FirstRun.Subtitle");
+                labelText.Text = loc.Preview(selectedCode, "FirstRun.LanguageLabel");
+                dialog.PrimaryButtonText = loc.Preview(selectedCode, "FirstRun.Continue");
+            }
+        };
+
+        await dialog.ShowAsync();
+
+        var latest = FirewallBackendService.Instance.GetSettings();
+        latest.Language = selectedCode;
+        latest.HasSelectedLanguage = true;
+        FirewallBackendService.Instance.SaveSettings(latest);
+        LocalizationService.Instance.SetLanguage(selectedCode);
     }
 
     public void RestoreFromTray()
     {
         AppWindow.Show();
-        ShowWindow(_hwnd, SW_RESTORE);
+        if (_isMaximized && AppWindow.Presenter is OverlappedPresenter presenter)
+        {
+            presenter.Maximize();
+        }
+        else
+        {
+            ShowWindow(_hwnd, SW_RESTORE);
+        }
         SetForegroundWindow(_hwnd);
+        _ = MaybeShowFirstRunLanguageDialogAsync();
     }
 
     public void HideToTray(string? notificationTitle = null, string? notificationMessage = null)
     {
+        SaveWindowBounds();
         AppWindow.Hide();
         if (!string.IsNullOrWhiteSpace(notificationTitle) && !string.IsNullOrWhiteSpace(notificationMessage))
         {
             _trayIcon.ShowBalloonTip(notificationTitle, notificationMessage);
         }
+    }
+
+    private void RestoreWindowBounds()
+    {
+        _isRestoringBounds = true;
+        try
+        {
+            var cfg = FirewallBackendService.Instance.GetSettings();
+            int width = cfg.WindowWidth is >= 640 and <= 7680 ? cfg.WindowWidth.Value : 1240;
+            int height = cfg.WindowHeight is >= 480 and <= 4320 ? cfg.WindowHeight.Value : 820;
+
+            if (cfg.WindowX.HasValue && cfg.WindowY.HasValue)
+            {
+                var desired = new RectInt32(cfg.WindowX.Value, cfg.WindowY.Value, width, height);
+                var display = DisplayArea.GetFromRect(desired, DisplayAreaFallback.Nearest);
+                var work = display.WorkArea;
+
+                // Ensure the window fits and is reachable on a connected monitor
+                width = Math.Min(width, work.Width);
+                height = Math.Min(height, work.Height);
+                int x = Math.Clamp(desired.X, work.X, Math.Max(work.X, work.X + work.Width - width));
+                int y = Math.Clamp(desired.Y, work.Y, Math.Max(work.Y, work.Y + work.Height - height));
+
+                AppWindow.MoveAndResize(new RectInt32(x, y, width, height));
+                _lastRestoredPos = new PointInt32(x, y);
+                _lastRestoredSize = new SizeInt32(width, height);
+            }
+            else
+            {
+                AppWindow.Resize(new SizeInt32(width, height));
+                _lastRestoredPos = AppWindow.Position;
+                _lastRestoredSize = new SizeInt32(width, height);
+            }
+
+            _isMaximized = cfg.WindowMaximized;
+            if (_isMaximized && !cfg.StartMinimizedToTray && AppWindow.Presenter is OverlappedPresenter presenter)
+            {
+                presenter.Maximize();
+            }
+        }
+        catch
+        {
+            AppWindow.Resize(new SizeInt32(1240, 820));
+        }
+        finally
+        {
+            _isRestoringBounds = false;
+        }
+    }
+
+    private void OnAppWindowChanged(AppWindow sender, AppWindowChangedEventArgs args)
+    {
+        if (_isRestoringBounds || _isExiting || !sender.IsVisible)
+            return;
+
+        if (!args.DidPositionChange && !args.DidSizeChange && !args.DidPresenterChange)
+            return;
+
+        if (sender.Presenter is not OverlappedPresenter presenter)
+            return;
+
+        if (presenter.State == OverlappedPresenterState.Minimized)
+            return;
+
+        if (presenter.State == OverlappedPresenterState.Maximized)
+        {
+            _isMaximized = true;
+            ScheduleSaveWindowBounds();
+        }
+        else if (presenter.State == OverlappedPresenterState.Restored)
+        {
+            _isMaximized = false;
+            var size = sender.Size;
+            if (size.Width >= 400 && size.Height >= 300)
+            {
+                _lastRestoredPos = sender.Position;
+                _lastRestoredSize = size;
+                ScheduleSaveWindowBounds();
+            }
+        }
+    }
+
+    private async void ScheduleSaveWindowBounds()
+    {
+        _saveBoundsCts?.Cancel();
+        _saveBoundsCts?.Dispose();
+        var cts = new CancellationTokenSource();
+        _saveBoundsCts = cts;
+
+        try
+        {
+            await Task.Delay(500, cts.Token);
+            if (!cts.IsCancellationRequested)
+            {
+                SaveWindowBounds();
+            }
+        }
+        catch (TaskCanceledException)
+        {
+            // Superseded by a newer move/resize event
+        }
+    }
+
+    private void SaveWindowBounds()
+    {
+        try
+        {
+            _saveBoundsCts?.Cancel();
+            var cfg = FirewallBackendService.Instance.GetSettings();
+            bool changed = false;
+
+            if (_lastRestoredPos.HasValue)
+            {
+                if (cfg.WindowX != _lastRestoredPos.Value.X) { cfg.WindowX = _lastRestoredPos.Value.X; changed = true; }
+                if (cfg.WindowY != _lastRestoredPos.Value.Y) { cfg.WindowY = _lastRestoredPos.Value.Y; changed = true; }
+            }
+
+            if (_lastRestoredSize.HasValue && _lastRestoredSize.Value.Width >= 400 && _lastRestoredSize.Value.Height >= 300)
+            {
+                if (cfg.WindowWidth != _lastRestoredSize.Value.Width) { cfg.WindowWidth = _lastRestoredSize.Value.Width; changed = true; }
+                if (cfg.WindowHeight != _lastRestoredSize.Value.Height) { cfg.WindowHeight = _lastRestoredSize.Value.Height; changed = true; }
+            }
+
+            if (cfg.WindowMaximized != _isMaximized)
+            {
+                cfg.WindowMaximized = _isMaximized;
+                changed = true;
+            }
+
+            if (changed)
+            {
+                FirewallBackendService.Instance.SaveSettings(cfg);
+            }
+        }
+        catch { }
     }
 
     private void ShowTrayFlyout(int x, int y)
@@ -109,6 +372,7 @@ public sealed partial class MainWindow : Window
 
     public void ExitApplication()
     {
+        SaveWindowBounds();
         _isExiting = true;
         _trayFlyout?.ForceClose();
         _alertWindow?.ForceClose();
@@ -121,6 +385,7 @@ public sealed partial class MainWindow : Window
 
     private void OnAppWindowClosing(AppWindow sender, AppWindowClosingEventArgs args)
     {
+        SaveWindowBounds();
         if (!_isExiting && FirewallBackendService.Instance.GetSettings().CloseToTray)
         {
             args.Cancel = true;
@@ -254,6 +519,12 @@ public sealed partial class MainWindow : Window
                 break;
             case "bandwidth":
                 ContentFrame.Navigate(typeof(BandwidthPage));
+                break;
+            case "adblocker":
+                ContentFrame.Navigate(typeof(AdblockerPage));
+                break;
+            case "addons":
+                ContentFrame.Navigate(typeof(AddonsPage));
                 break;
             case "donate":
                 ContentFrame.Navigate(typeof(DonatePage));

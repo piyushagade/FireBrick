@@ -1,5 +1,6 @@
 using System.Threading;
 using FireBrick.App.Services;
+using FireBrick.Core.Localization;
 using FireBrick.Core.Models;
 using Microsoft.UI.Xaml;
 
@@ -49,6 +50,7 @@ public partial class App : Application
             if (isShellVerb)
             {
                 await FirewallBackendService.Instance.InitializeAsync();
+        LocalizationService.Instance.Initialize(FirewallBackendService.Instance.GetSettings().Language);
                 var action = cmdArgs[1] == "--allow" ? RuleAction.Allow : RuleAction.Block;
                 try { await FirewallBackendService.Instance.CreateQuickRuleAsync(cmdArgs[2], action, RuleDirection.Outbound); } catch { }
             }
@@ -68,6 +70,7 @@ public partial class App : Application
         }
 
         await FirewallBackendService.Instance.InitializeAsync();
+        LocalizationService.Instance.Initialize(FirewallBackendService.Instance.GetSettings().Language);
 
         if (isShellVerb)
         {

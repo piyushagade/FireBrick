@@ -26,6 +26,8 @@ public sealed class FirewallBackendService : IDisposable
     private readonly AutoRuleManager _localAutoRules = new();
     private readonly HostsFileManager _localHosts = new();
     private readonly BandwidthLimiterManager _localBandwidth;
+    private readonly AdblockManager _localAdblock;
+    private readonly AddonsManager _localAddons;
     private readonly SettingsStore _settingsStore = new();
     private readonly object _autoRulesLock = new();
     private List<AutoRuleDto> _cachedAutoRules = new();
@@ -59,6 +61,9 @@ public sealed class FirewallBackendService : IDisposable
     private FirewallBackendService()
     {
         _localBandwidth = new BandwidthLimiterManager(_localLive);
+        _localAdblock = new AdblockManager(_localLive);
+        _localAddons = new AddonsManager();
+        _geoIpCache.OfflineCountryLookup = ip => _localAddons.OfflineGeoIp.TryLookupCountry(ip, out var cc) ? cc : null;
         _analytics = new UsageAnalyticsService(() => _settingsStore.Get().SendDiagnosticsAndUsage);
         _localAudit.ConnectionEventReceived += OnLocalAuditEvent;
         _expiryTimer = new Timer(_ => CheckLocalExpiredRules(), null, TimeSpan.FromSeconds(10), TimeSpan.FromSeconds(10));
@@ -88,6 +93,7 @@ public sealed class FirewallBackendService : IDisposable
             if (IsElevated)
             {
                 try { await _localBandwidth.ReconcileEngineAsync().ConfigureAwait(false); } catch { }
+                try { await _localAdblock.ReconcileEngineAsync().ConfigureAwait(false); } catch { }
             }
         }
 
@@ -1113,11 +1119,410 @@ public sealed class FirewallBackendService : IDisposable
         return await _localBandwidth.InstallWinDivertAddonAsync().ConfigureAwait(false);
     }
 
+    public async Task<AdblockStatusDto> GetAdblockStatusAsync()
+    {
+        if (await TryUseServiceAsync().ConfigureAwait(false))
+        {
+            try
+            {
+                return await _ipc.SendAndDeserializeAsync<AdblockStatusDto>(IpcCommands.GetAdblockStatus, null, 3000).ConfigureAwait(false)
+                       ?? new AdblockStatusDto();
+            }
+            catch (Exception ex) when (ex is TimeoutException or IOException)
+            {
+                MarkServiceDisconnected();
+            }
+        }
+
+        return await Task.Run(() => _localAdblock.GetStatus()).ConfigureAwait(false);
+    }
+
+    public async Task<AdblockConfigDto> GetAdblockConfigAsync()
+    {
+        if (await TryUseServiceAsync().ConfigureAwait(false))
+        {
+            try
+            {
+                return await _ipc.SendAndDeserializeAsync<AdblockConfigDto>(IpcCommands.GetAdblockConfig, null, 3000).ConfigureAwait(false)
+                       ?? new AdblockConfigDto();
+            }
+            catch (Exception ex) when (ex is TimeoutException or IOException)
+            {
+                MarkServiceDisconnected();
+            }
+        }
+
+        return await Task.Run(() => _localAdblock.GetConfig()).ConfigureAwait(false);
+    }
+
+    public async Task<AdblockStatusDto> SetAdblockSettingsAsync(AdblockMode mode, string upstreamDns, bool useDohUpstream, bool interceptSni)
+    {
+        var payload = new SetAdblockSettingsPayload
+        {
+            Mode = mode,
+            UpstreamDns = upstreamDns,
+            UseDohUpstream = useDohUpstream,
+            InterceptSni = interceptSni
+        };
+
+        if (await TryUseServiceAsync().ConfigureAwait(false))
+        {
+            try
+            {
+                return await _ipc.SendAndDeserializeAsync<AdblockStatusDto>(IpcCommands.SetAdblockSettings, payload, 25000).ConfigureAwait(false)
+                       ?? new AdblockStatusDto();
+            }
+            catch (Exception ex) when (ex is TimeoutException or IOException)
+            {
+                MarkServiceDisconnected();
+            }
+        }
+
+        return await _localAdblock.SetSettingsAsync(mode, upstreamDns, useDohUpstream, interceptSni).ConfigureAwait(false);
+    }
+
+    public async Task<AdblockStatusDto> SyncAdblockListsAsync()
+    {
+        if (await TryUseServiceAsync().ConfigureAwait(false))
+        {
+            try
+            {
+                return await _ipc.SendAndDeserializeAsync<AdblockStatusDto>(IpcCommands.SyncAdblockLists, null, 60000).ConfigureAwait(false)
+                       ?? new AdblockStatusDto();
+            }
+            catch (Exception ex) when (ex is TimeoutException or IOException)
+            {
+                MarkServiceDisconnected();
+            }
+        }
+
+        return await _localAdblock.SyncAllEnabledListsAsync().ConfigureAwait(false);
+    }
+
+    public async Task<AdblockConfigDto> SaveAdblockSubscriptionAsync(AdblockListSubscriptionDto sub)
+    {
+        if (await TryUseServiceAsync().ConfigureAwait(false))
+        {
+            try
+            {
+                return await _ipc.SendAndDeserializeAsync<AdblockConfigDto>(IpcCommands.SaveAdblockSubscription, sub, 15000).ConfigureAwait(false)
+                       ?? new AdblockConfigDto();
+            }
+            catch (Exception ex) when (ex is TimeoutException or IOException)
+            {
+                MarkServiceDisconnected();
+            }
+        }
+
+        return await _localAdblock.SaveSubscriptionAsync(sub).ConfigureAwait(false);
+    }
+
+    public async Task<AdblockConfigDto> DeleteAdblockSubscriptionAsync(string id)
+    {
+        if (await TryUseServiceAsync().ConfigureAwait(false))
+        {
+            try
+            {
+                return await _ipc.SendAndDeserializeAsync<AdblockConfigDto>(IpcCommands.DeleteAdblockSubscription, id, 15000).ConfigureAwait(false)
+                       ?? new AdblockConfigDto();
+            }
+            catch (Exception ex) when (ex is TimeoutException or IOException)
+            {
+                MarkServiceDisconnected();
+            }
+        }
+
+        return await _localAdblock.DeleteSubscriptionAsync(id).ConfigureAwait(false);
+    }
+
+    public async Task<AdblockConfigDto> UpdateAdblockDomainRuleAsync(string domain, bool isAllowlist, bool add)
+    {
+        var payload = new AdblockDomainRulePayload { Domain = domain, IsAllowlist = isAllowlist, Add = add };
+        if (await TryUseServiceAsync().ConfigureAwait(false))
+        {
+            try
+            {
+                return await _ipc.SendAndDeserializeAsync<AdblockConfigDto>(IpcCommands.UpdateAdblockDomainRule, payload, 15000).ConfigureAwait(false)
+                       ?? new AdblockConfigDto();
+            }
+            catch (Exception ex) when (ex is TimeoutException or IOException)
+            {
+                MarkServiceDisconnected();
+            }
+        }
+
+        return await _localAdblock.UpdateDomainRuleAsync(domain, isAllowlist, add).ConfigureAwait(false);
+    }
+
+    public async Task<AdblockConfigDto> UpdateAdblockBypassAppAsync(string appPathOrName, bool add)
+    {
+        var payload = new AdblockBypassAppPayload { AppPathOrName = appPathOrName, Add = add };
+        if (await TryUseServiceAsync().ConfigureAwait(false))
+        {
+            try
+            {
+                return await _ipc.SendAndDeserializeAsync<AdblockConfigDto>(IpcCommands.UpdateAdblockBypassApp, payload, 10000).ConfigureAwait(false)
+                       ?? new AdblockConfigDto();
+            }
+            catch (Exception ex) when (ex is TimeoutException or IOException)
+            {
+                MarkServiceDisconnected();
+            }
+        }
+
+        return await _localAdblock.UpdateBypassAppAsync(appPathOrName, add).ConfigureAwait(false);
+    }
+
+    public async Task<List<AdblockQueryEventDto>> GetAdblockQueriesAsync()
+    {
+        if (await TryUseServiceAsync().ConfigureAwait(false))
+        {
+            try
+            {
+                return await _ipc.SendAndDeserializeAsync<List<AdblockQueryEventDto>>(IpcCommands.GetAdblockQueries, null, 2500).ConfigureAwait(false)
+                       ?? new List<AdblockQueryEventDto>();
+            }
+            catch (Exception ex) when (ex is TimeoutException or IOException)
+            {
+                MarkServiceDisconnected();
+            }
+        }
+
+        return await Task.Run(() => _localAdblock.GetRecentQueries()).ConfigureAwait(false);
+    }
+
+    public async Task ClearAdblockQueriesAsync()
+    {
+        if (await TryUseServiceAsync().ConfigureAwait(false))
+        {
+            try
+            {
+                await _ipc.SendAsync(IpcCommands.ClearAdblockQueries, null, 2500).ConfigureAwait(false);
+                return;
+            }
+            catch (Exception ex) when (ex is TimeoutException or IOException)
+            {
+                MarkServiceDisconnected();
+            }
+        }
+
+        await Task.Run(() => _localAdblock.ClearQueryLog()).ConfigureAwait(false);
+    }
+
+    // ── Add-ons Suite ──
+
+    public async Task<AddonsConfigDto> GetAddonsConfigAsync()
+    {
+        if (await TryUseServiceAsync().ConfigureAwait(false))
+        {
+            try
+            {
+                return await _ipc.SendAndDeserializeAsync<AddonsConfigDto>(IpcCommands.GetAddonsConfig, null, 3000).ConfigureAwait(false)
+                       ?? new AddonsConfigDto();
+            }
+            catch (Exception ex) when (ex is TimeoutException or IOException)
+            {
+                MarkServiceDisconnected();
+            }
+        }
+        return await Task.Run(() => _localAddons.GetConfig()).ConfigureAwait(false);
+    }
+
+    public async Task<VpnKillSwitchStatusDto> GetVpnKillSwitchStatusAsync()
+    {
+        if (await TryUseServiceAsync().ConfigureAwait(false))
+        {
+            try
+            {
+                return await _ipc.SendAndDeserializeAsync<VpnKillSwitchStatusDto>(IpcCommands.GetVpnKillSwitchStatus, null, 3000).ConfigureAwait(false)
+                       ?? new VpnKillSwitchStatusDto();
+            }
+            catch (Exception ex) when (ex is TimeoutException or IOException)
+            {
+                MarkServiceDisconnected();
+            }
+        }
+        return await Task.Run(() => _localAddons.GetVpnKillSwitchStatus(IsElevated ? _localFirewall : null)).ConfigureAwait(false);
+    }
+
+    public async Task<VpnKillSwitchStatusDto> SaveVpnKillSwitchAsync(VpnKillSwitchConfigDto cfg)
+    {
+        if (await TryUseServiceAsync().ConfigureAwait(false))
+        {
+            try
+            {
+                return await _ipc.SendAndDeserializeAsync<VpnKillSwitchStatusDto>(IpcCommands.SaveVpnKillSwitch, cfg, 10000).ConfigureAwait(false)
+                       ?? new VpnKillSwitchStatusDto();
+            }
+            catch (Exception ex) when (ex is TimeoutException or IOException)
+            {
+                MarkServiceDisconnected();
+            }
+        }
+        return await Task.Run(() => _localAddons.SaveVpnKillSwitch(cfg, _localFirewall, _localRuleLock)).ConfigureAwait(false);
+    }
+
+    public async Task<List<ScheduledRuleDto>> SaveScheduledRuleAsync(ScheduledRuleDto rule)
+    {
+        if (await TryUseServiceAsync().ConfigureAwait(false))
+        {
+            try
+            {
+                return await _ipc.SendAndDeserializeAsync<List<ScheduledRuleDto>>(IpcCommands.SaveScheduledRule, rule, 10000).ConfigureAwait(false)
+                       ?? new List<ScheduledRuleDto>();
+            }
+            catch (Exception ex) when (ex is TimeoutException or IOException)
+            {
+                MarkServiceDisconnected();
+            }
+        }
+        return await Task.Run(() => _localAddons.SaveScheduledRule(rule, _localFirewall, _localRuleLock)).ConfigureAwait(false);
+    }
+
+    public async Task<List<ScheduledRuleDto>> DeleteScheduledRuleAsync(string id)
+    {
+        if (await TryUseServiceAsync().ConfigureAwait(false))
+        {
+            try
+            {
+                return await _ipc.SendAndDeserializeAsync<List<ScheduledRuleDto>>(IpcCommands.DeleteScheduledRule, id, 10000).ConfigureAwait(false)
+                       ?? new List<ScheduledRuleDto>();
+            }
+            catch (Exception ex) when (ex is TimeoutException or IOException)
+            {
+                MarkServiceDisconnected();
+            }
+        }
+        return await Task.Run(() => _localAddons.DeleteScheduledRule(id, _localFirewall, _localRuleLock)).ConfigureAwait(false);
+    }
+
+    public async Task<OfflineGeoIpStatusDto> GetGeoIpStatusAsync()
+    {
+        if (await TryUseServiceAsync().ConfigureAwait(false))
+        {
+            try
+            {
+                return await _ipc.SendAndDeserializeAsync<OfflineGeoIpStatusDto>(IpcCommands.GetGeoIpStatus, null, 3000).ConfigureAwait(false)
+                       ?? new OfflineGeoIpStatusDto();
+            }
+            catch (Exception ex) when (ex is TimeoutException or IOException)
+            {
+                MarkServiceDisconnected();
+            }
+        }
+        return await Task.Run(() => _localAddons.GetGeoIpStatus()).ConfigureAwait(false);
+    }
+
+    public async Task<OfflineGeoIpStatusDto> DownloadGeoIpDbAsync()
+    {
+        if (await TryUseServiceAsync().ConfigureAwait(false))
+        {
+            try
+            {
+                return await _ipc.SendAndDeserializeAsync<OfflineGeoIpStatusDto>(IpcCommands.DownloadGeoIpDb, null, 60000).ConfigureAwait(false)
+                       ?? new OfflineGeoIpStatusDto();
+            }
+            catch (Exception ex) when (ex is TimeoutException or IOException)
+            {
+                MarkServiceDisconnected();
+            }
+        }
+        return await _localAddons.DownloadGeoIpDatabaseAsync().ConfigureAwait(false);
+    }
+
+    public async Task<OfflineGeoIpStatusDto> SetGeoBlockedCountriesAsync(List<string> countries)
+    {
+        if (await TryUseServiceAsync().ConfigureAwait(false))
+        {
+            try
+            {
+                return await _ipc.SendAndDeserializeAsync<OfflineGeoIpStatusDto>(IpcCommands.SetGeoBlockedCountries, countries, 30000).ConfigureAwait(false)
+                       ?? new OfflineGeoIpStatusDto();
+            }
+            catch (Exception ex) when (ex is TimeoutException or IOException)
+            {
+                MarkServiceDisconnected();
+            }
+        }
+        return await Task.Run(() => _localAddons.SetGeoBlockedCountries(countries, _localFirewall, _localRuleLock)).ConfigureAwait(false);
+    }
+
+    public async Task<List<LanDeviceDto>> ScanLanDevicesAsync()
+    {
+        if (await TryUseServiceAsync().ConfigureAwait(false))
+        {
+            try
+            {
+                return await _ipc.SendAndDeserializeAsync<List<LanDeviceDto>>(IpcCommands.ScanLanDevices, null, 8000).ConfigureAwait(false)
+                       ?? new List<LanDeviceDto>();
+            }
+            catch (Exception ex) when (ex is TimeoutException or IOException)
+            {
+                MarkServiceDisconnected();
+            }
+        }
+        return await Task.Run(() => _localAddons.ScanLanDevices()).ConfigureAwait(false);
+    }
+
+    public async Task<List<LanDeviceDto>> SetLanDeviceTrustedAsync(string macAddress, bool trusted)
+    {
+        var payload = new SetLanDeviceTrustedPayload { MacAddress = macAddress, Trusted = trusted };
+        if (await TryUseServiceAsync().ConfigureAwait(false))
+        {
+            try
+            {
+                return await _ipc.SendAndDeserializeAsync<List<LanDeviceDto>>(IpcCommands.SetLanDeviceTrusted, payload, 5000).ConfigureAwait(false)
+                       ?? new List<LanDeviceDto>();
+            }
+            catch (Exception ex) when (ex is TimeoutException or IOException)
+            {
+                MarkServiceDisconnected();
+            }
+        }
+        return await Task.Run(() => _localAddons.SetLanDeviceTrusted(macAddress, trusted)).ConfigureAwait(false);
+    }
+
+    public async Task SaveThreatIntelConfigAsync(ThreatIntelConfigDto cfg)
+    {
+        if (await TryUseServiceAsync().ConfigureAwait(false))
+        {
+            try
+            {
+                await _ipc.SendAsync(IpcCommands.SaveThreatIntelConfig, cfg, 5000).ConfigureAwait(false);
+                return;
+            }
+            catch (Exception ex) when (ex is TimeoutException or IOException)
+            {
+                MarkServiceDisconnected();
+            }
+        }
+        await Task.Run(() => _localAddons.SaveThreatIntelConfig(cfg)).ConfigureAwait(false);
+    }
+
+    public async Task<ThreatIntelResultDto> CheckThreatIntelAsync(string target)
+    {
+        if (await TryUseServiceAsync().ConfigureAwait(false))
+        {
+            try
+            {
+                return await _ipc.SendAndDeserializeAsync<ThreatIntelResultDto>(IpcCommands.CheckThreatIntel, target, 20000).ConfigureAwait(false)
+                       ?? new ThreatIntelResultDto();
+            }
+            catch (Exception ex) when (ex is TimeoutException or IOException)
+            {
+                MarkServiceDisconnected();
+            }
+        }
+        return await _localAddons.CheckThreatIntelAsync(target).ConfigureAwait(false);
+    }
+
     public void Dispose()
     {
         _dailyAnalyticsTimer.Dispose();
         _serviceEventPollTimer.Dispose();
         _expiryTimer.Dispose();
+        _localAddons.Dispose();
+        _localAdblock.Dispose();
         _localBandwidth.Dispose();
         _localAudit.Dispose();
         _analytics.Dispose();

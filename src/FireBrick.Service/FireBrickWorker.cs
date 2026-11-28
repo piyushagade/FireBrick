@@ -31,6 +31,8 @@ public sealed class FireBrickWorker : BackgroundService
     private readonly AutoRuleManager _autoRules;
     private readonly HostsFileManager _hostsFile;
     private readonly BandwidthLimiterManager _bandwidthLimiter;
+    private readonly AdblockManager _adblock;
+    private readonly AddonsManager _addons;
     private readonly DnsResolverCache _dnsCache;
     private readonly GeoIpResolverCache _geoIpCache;
     private readonly SettingsStore _settings;
@@ -51,6 +53,8 @@ public sealed class FireBrickWorker : BackgroundService
         AutoRuleManager autoRules,
         HostsFileManager hostsFile,
         BandwidthLimiterManager bandwidthLimiter,
+        AdblockManager adblock,
+        AddonsManager addons,
         DnsResolverCache dnsCache,
         GeoIpResolverCache geoIpCache,
         SettingsStore settings)
@@ -67,6 +71,8 @@ public sealed class FireBrickWorker : BackgroundService
         _autoRules = autoRules;
         _hostsFile = hostsFile;
         _bandwidthLimiter = bandwidthLimiter;
+        _adblock = adblock;
+        _addons = addons;
         _dnsCache = dnsCache;
         _geoIpCache = geoIpCache;
         _settings = settings;
@@ -88,12 +94,15 @@ public sealed class FireBrickWorker : BackgroundService
         }
 
         try { await _bandwidthLimiter.ReconcileEngineAsync(stoppingToken).ConfigureAwait(false); } catch { }
+        try { await _adblock.ReconcileEngineAsync(stoppingToken).ConfigureAwait(false); } catch { }
 
         var pipeTask = RunPipeServerLoopAsync(stoppingToken);
         var expiryTask = RunTempRuleExpiryLoopAsync(stoppingToken);
         var guardTask = RunProtectionLoopAsync(stoppingToken);
 
         await Task.WhenAll(pipeTask, expiryTask, guardTask).ConfigureAwait(false);
+        _addons.Dispose();
+        _adblock.Dispose();
         _bandwidthLimiter.Dispose();
         _auditMonitor.Stop();
     }
@@ -128,6 +137,8 @@ public sealed class FireBrickWorker : BackgroundService
                         }
                     }
                 }
+
+                _addons.RunBackgroundTick(_firewall, _ruleLock);
             }
             catch (Exception ex)
             {
@@ -629,6 +640,118 @@ public sealed class FireBrickWorker : BackgroundService
                 {
                     var status = _bandwidthLimiter.InstallWinDivertAddonAsync().GetAwaiter().GetResult();
                     return IpcResponse.Ok(status);
+                }
+
+                case IpcCommands.GetAdblockStatus:
+                    return IpcResponse.Ok(_adblock.GetStatus());
+
+                case IpcCommands.GetAdblockConfig:
+                    return IpcResponse.Ok(_adblock.GetConfig());
+
+                case IpcCommands.SetAdblockSettings:
+                {
+                    var payload = JsonSerializer.Deserialize<SetAdblockSettingsPayload>(req.PayloadJson!)!;
+                    var status = _adblock.SetSettingsAsync(payload.Mode, payload.UpstreamDns, payload.UseDohUpstream, payload.InterceptSni).GetAwaiter().GetResult();
+                    return IpcResponse.Ok(status);
+                }
+
+                case IpcCommands.SyncAdblockLists:
+                {
+                    var status = _adblock.SyncAllEnabledListsAsync().GetAwaiter().GetResult();
+                    return IpcResponse.Ok(status);
+                }
+
+                case IpcCommands.SaveAdblockSubscription:
+                {
+                    var sub = JsonSerializer.Deserialize<AdblockListSubscriptionDto>(req.PayloadJson!)!;
+                    var cfg = _adblock.SaveSubscriptionAsync(sub).GetAwaiter().GetResult();
+                    return IpcResponse.Ok(cfg);
+                }
+
+                case IpcCommands.DeleteAdblockSubscription:
+                {
+                    var id = JsonSerializer.Deserialize<string>(req.PayloadJson!)!;
+                    var cfg = _adblock.DeleteSubscriptionAsync(id).GetAwaiter().GetResult();
+                    return IpcResponse.Ok(cfg);
+                }
+
+                case IpcCommands.UpdateAdblockDomainRule:
+                {
+                    var payload = JsonSerializer.Deserialize<AdblockDomainRulePayload>(req.PayloadJson!)!;
+                    var cfg = _adblock.UpdateDomainRuleAsync(payload.Domain, payload.IsAllowlist, payload.Add).GetAwaiter().GetResult();
+                    return IpcResponse.Ok(cfg);
+                }
+
+                case IpcCommands.UpdateAdblockBypassApp:
+                {
+                    var payload = JsonSerializer.Deserialize<AdblockBypassAppPayload>(req.PayloadJson!)!;
+                    var cfg = _adblock.UpdateBypassAppAsync(payload.AppPathOrName, payload.Add).GetAwaiter().GetResult();
+                    return IpcResponse.Ok(cfg);
+                }
+
+                case IpcCommands.GetAdblockQueries:
+                    return IpcResponse.Ok(_adblock.GetRecentQueries());
+
+                case IpcCommands.ClearAdblockQueries:
+                    _adblock.ClearQueryLog();
+                    return IpcResponse.Ok();
+
+                case IpcCommands.GetAddonsConfig:
+                    return IpcResponse.Ok(_addons.GetConfig());
+
+                case IpcCommands.GetVpnKillSwitchStatus:
+                    return IpcResponse.Ok(_addons.GetVpnKillSwitchStatus(_firewall));
+
+                case IpcCommands.SaveVpnKillSwitch:
+                {
+                    var cfg = JsonSerializer.Deserialize<VpnKillSwitchConfigDto>(req.PayloadJson!)!;
+                    return IpcResponse.Ok(_addons.SaveVpnKillSwitch(cfg, _firewall, _ruleLock));
+                }
+
+                case IpcCommands.SaveScheduledRule:
+                {
+                    var rule = JsonSerializer.Deserialize<ScheduledRuleDto>(req.PayloadJson!)!;
+                    return IpcResponse.Ok(_addons.SaveScheduledRule(rule, _firewall, _ruleLock));
+                }
+
+                case IpcCommands.DeleteScheduledRule:
+                {
+                    var id = JsonSerializer.Deserialize<string>(req.PayloadJson!)!;
+                    return IpcResponse.Ok(_addons.DeleteScheduledRule(id, _firewall, _ruleLock));
+                }
+
+                case IpcCommands.GetGeoIpStatus:
+                    return IpcResponse.Ok(_addons.GetGeoIpStatus());
+
+                case IpcCommands.DownloadGeoIpDb:
+                    return IpcResponse.Ok(_addons.DownloadGeoIpDatabaseAsync().GetAwaiter().GetResult());
+
+                case IpcCommands.SetGeoBlockedCountries:
+                {
+                    var list = JsonSerializer.Deserialize<List<string>>(req.PayloadJson!)!;
+                    return IpcResponse.Ok(_addons.SetGeoBlockedCountries(list, _firewall, _ruleLock));
+                }
+
+                case IpcCommands.ScanLanDevices:
+                    return IpcResponse.Ok(_addons.ScanLanDevices());
+
+                case IpcCommands.SetLanDeviceTrusted:
+                {
+                    var payload = JsonSerializer.Deserialize<SetLanDeviceTrustedPayload>(req.PayloadJson!)!;
+                    return IpcResponse.Ok(_addons.SetLanDeviceTrusted(payload.MacAddress, payload.Trusted));
+                }
+
+                case IpcCommands.SaveThreatIntelConfig:
+                {
+                    var cfg = JsonSerializer.Deserialize<ThreatIntelConfigDto>(req.PayloadJson!)!;
+                    _addons.SaveThreatIntelConfig(cfg);
+                    return IpcResponse.Ok();
+                }
+
+                case IpcCommands.CheckThreatIntel:
+                {
+                    var target = JsonSerializer.Deserialize<string>(req.PayloadJson!)!;
+                    return IpcResponse.Ok(_addons.CheckThreatIntelAsync(target).GetAwaiter().GetResult());
                 }
 
                 default:

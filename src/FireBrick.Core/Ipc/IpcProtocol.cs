@@ -47,6 +47,28 @@ public static class IpcCommands
     public const string DeleteBandwidthRule = "DeleteBandwidthRule";
     public const string GetBandwidthUsage = "GetBandwidthUsage";
     public const string InstallWinDivertAddon = "InstallWinDivertAddon";
+    public const string GetAdblockStatus = "GetAdblockStatus";
+    public const string GetAdblockConfig = "GetAdblockConfig";
+    public const string SetAdblockSettings = "SetAdblockSettings";
+    public const string SyncAdblockLists = "SyncAdblockLists";
+    public const string SaveAdblockSubscription = "SaveAdblockSubscription";
+    public const string DeleteAdblockSubscription = "DeleteAdblockSubscription";
+    public const string UpdateAdblockDomainRule = "UpdateAdblockDomainRule";
+    public const string UpdateAdblockBypassApp = "UpdateAdblockBypassApp";
+    public const string GetAdblockQueries = "GetAdblockQueries";
+    public const string ClearAdblockQueries = "ClearAdblockQueries";
+    public const string GetAddonsConfig = "GetAddonsConfig";
+    public const string GetVpnKillSwitchStatus = "GetVpnKillSwitchStatus";
+    public const string SaveVpnKillSwitch = "SaveVpnKillSwitch";
+    public const string SaveScheduledRule = "SaveScheduledRule";
+    public const string DeleteScheduledRule = "DeleteScheduledRule";
+    public const string GetGeoIpStatus = "GetGeoIpStatus";
+    public const string DownloadGeoIpDb = "DownloadGeoIpDb";
+    public const string SetGeoBlockedCountries = "SetGeoBlockedCountries";
+    public const string ScanLanDevices = "ScanLanDevices";
+    public const string SetLanDeviceTrusted = "SetLanDeviceTrusted";
+    public const string SaveThreatIntelConfig = "SaveThreatIntelConfig";
+    public const string CheckThreatIntel = "CheckThreatIntel";
 }
 
 public sealed class IpcRequest
@@ -98,6 +120,33 @@ public sealed class SetBandwidthModePayload
 {
     public Models.BandwidthLimiterMode Mode { get; set; } = Models.BandwidthLimiterMode.Disabled;
     public bool AutoUnloadWinDivertWhenIdle { get; set; } = true;
+}
+
+public sealed class SetAdblockSettingsPayload
+{
+    public Models.AdblockMode Mode { get; set; } = Models.AdblockMode.Disabled;
+    public string UpstreamDns { get; set; } = "1.1.1.1";
+    public bool UseDohUpstream { get; set; } = true;
+    public bool InterceptSni { get; set; } = true;
+}
+
+public sealed class AdblockDomainRulePayload
+{
+    public string Domain { get; set; } = string.Empty;
+    public bool IsAllowlist { get; set; }
+    public bool Add { get; set; } = true;
+}
+
+public sealed class AdblockBypassAppPayload
+{
+    public string AppPathOrName { get; set; } = string.Empty;
+    public bool Add { get; set; } = true;
+}
+
+public sealed class SetLanDeviceTrustedPayload
+{
+    public string MacAddress { get; set; } = string.Empty;
+    public bool Trusted { get; set; }
 }
 
 public static class PipeFraming

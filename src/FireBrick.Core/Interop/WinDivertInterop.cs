@@ -88,7 +88,15 @@ public unsafe struct WinDivertAddress
     public WinDivertLayer Layer => (WinDivertLayer)(Flags & 0xFF);
     public WinDivertEvent Event => (WinDivertEvent)((Flags >> 8) & 0xFF);
     public bool Sniffed => (Flags & (1u << 16)) != 0;
-    public bool Outbound => (Flags & (1u << 17)) != 0;
+    public bool Outbound
+    {
+        get => (Flags & (1u << 17)) != 0;
+        set
+        {
+            if (value) Flags |= (1u << 17);
+            else Flags &= ~(1u << 17);
+        }
+    }
     public bool Loopback => (Flags & (1u << 18)) != 0;
     public bool Impostor => (Flags & (1u << 19)) != 0;
     public bool IPv6 => (Flags & (1u << 20)) != 0;
@@ -164,4 +172,12 @@ public static class WinDivertInterop
     [DllImport("WinDivert.dll", CallingConvention = CallingConvention.Cdecl, SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     public static extern bool WinDivertClose(IntPtr handle);
+
+    [DllImport("WinDivert.dll", CallingConvention = CallingConvention.Cdecl, SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern bool WinDivertHelperCalcChecksums(
+        byte[] pPacket,
+        uint packetLen,
+        ref WinDivertAddress pAddr,
+        ulong flags);
 }

@@ -7,7 +7,7 @@
 
     <Grid>
         <ScrollViewer VerticalScrollBarVisibility="Auto">
-            <StackPanel Spacing="20" MaxWidth="1120" Padding="24,16,28,72">
+            <StackPanel Spacing="20" HorizontalAlignment="Stretch" Padding="24,16,28,72">
                 <StackPanel Spacing="4">
                     <TextBlock Text="Bandwidth Limiter" Style="{ThemeResource TitleTextBlockStyle}" />
                     <TextBlock Text="Throttle per-application download and upload speeds using either driverless Windows QoS (upload-only) or the optional WinDivert add-on (upload &amp; download)." Opacity="0.7" TextWrapping="Wrap" />

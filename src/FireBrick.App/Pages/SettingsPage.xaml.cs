@@ -3,6 +3,7 @@ using System.Reflection;
 using System.Runtime.InteropServices;
 using FireBrick.App.Services;
 using FireBrick.Core.Engine;
+using FireBrick.Core.Localization;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
@@ -33,6 +34,24 @@ public sealed partial class SettingsPage : Page
         try
         {
             var cfg = FirewallBackendService.Instance.GetSettings();
+
+            if (LanguageCombo.Items.Count == 0)
+            {
+                foreach (var lang in LocalizationService.SupportedLanguages)
+                {
+                    LanguageCombo.Items.Add(new ComboBoxItem { Content = lang.DisplayName, Tag = lang.Code });
+                }
+            }
+            var currentLang = LocalizationService.NormalizeCode(cfg.Language);
+            for (int i = 0; i < LanguageCombo.Items.Count; i++)
+            {
+                if (LanguageCombo.Items[i] is ComboBoxItem item &&
+                    string.Equals((string?)item.Tag, currentLang, StringComparison.OrdinalIgnoreCase))
+                {
+                    LanguageCombo.SelectedIndex = i;
+                    break;
+                }
+            }
 
             for (int i = 0; i < ThemeCombo.Items.Count; i++)
             {
@@ -87,6 +106,26 @@ public sealed partial class SettingsPage : Page
         {
             _loading = false;
         }
+    }
+
+    private void LanguageCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_loading) return;
+        if (LanguageCombo.SelectedItem is not ComboBoxItem item || item.Tag is not string code) return;
+
+        var normalized = LocalizationService.NormalizeCode(code);
+        var cfg = FirewallBackendService.Instance.GetSettings();
+        cfg.Language = normalized;
+        cfg.HasSelectedLanguage = true;
+        FirewallBackendService.Instance.SaveSettings(cfg);
+
+        LocalizationService.Instance.SetLanguage(normalized);
+
+        var langName = item.Content?.ToString() ?? normalized;
+        ShowInfo(
+            InfoBarSeverity.Success,
+            LocalizationService.Instance.T("Settings.Language.UpdatedTitle"),
+            LocalizationService.Instance.T("Settings.Language.UpdatedMsg", langName));
     }
 
     private void ThemeCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)

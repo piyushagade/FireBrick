@@ -20,6 +20,8 @@ builder.Services.AddSingleton<BlocklistManager>();
 builder.Services.AddSingleton<AutoRuleManager>();
 builder.Services.AddSingleton<HostsFileManager>();
 builder.Services.AddSingleton<BandwidthLimiterManager>();
+builder.Services.AddSingleton<AdblockManager>();
+builder.Services.AddSingleton<AddonsManager>();
 builder.Services.AddSingleton<DnsResolverCache>();
 builder.Services.AddSingleton<GeoIpResolverCache>();
 builder.Services.AddSingleton<SettingsStore>();

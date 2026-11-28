@@ -7,7 +7,7 @@
 
     <Grid>
         <ScrollViewer VerticalScrollBarVisibility="Auto">
-            <StackPanel Spacing="20" MaxWidth="1120" Padding="24,16,28,72">
+            <StackPanel Spacing="20" HorizontalAlignment="Stretch" Padding="24,16,28,72">
                 <StackPanel Spacing="4">
                     <TextBlock Text="Protection, Auto-Rules &amp; Blocklists" Style="{ThemeResource TitleTextBlockStyle}" />
                     <TextBlock Text="Automated allow/block policies, Rule Lock tamper protection, auto-switching Wi-Fi profiles, and blocklist subscriptions." Opacity="0.7" />
@@ -200,7 +200,6 @@
             x:Name="ProtectionInfoBar"
             VerticalAlignment="Bottom"
             HorizontalAlignment="Stretch"
-            MaxWidth="1120"
             Margin="24,0,28,16"
             Background="{ThemeResource SolidBackgroundFillColorSecondaryBrush}"
             IsOpen="False"

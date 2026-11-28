@@ -2,17 +2,18 @@
 <Page
     x:Class="FireBrick.App.Pages.SettingsPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:loc="using:FireBrick.App.Localization">
 
     <Grid>
         <ScrollViewer VerticalScrollBarVisibility="Auto">
-            <StackPanel Spacing="16" MaxWidth="920" HorizontalAlignment="Left" Padding="24,16,28,24">
+            <StackPanel Spacing="16" HorizontalAlignment="Stretch" Padding="24,16,28,24">
             <StackPanel Spacing="4">
-                <TextBlock Text="Settings &amp; System Integration" Style="{ThemeResource TitleTextBlockStyle}" />
-                <TextBlock Text="Configure FireBrick appearance, WFP auditing, Explorer shell integration, and background service." Opacity="0.7" TextWrapping="Wrap" />
+                <TextBlock loc:Localize.Key="Settings.Title" Text="Settings &amp; System Integration" Style="{ThemeResource TitleTextBlockStyle}" />
+                <TextBlock loc:Localize.Key="Settings.Subtitle" Text="Configure FireBrick appearance, language, WFP auditing, Explorer shell integration, and background service." Opacity="0.7" TextWrapping="Wrap" />
             </StackPanel>
 
-            <!-- Appearance -->
+            <!-- Appearance & Language -->
             <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="8" Padding="16">
                 <StackPanel Spacing="14">
                     <Grid ColumnSpacing="16">
@@ -21,13 +22,25 @@
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <StackPanel Spacing="2" VerticalAlignment="Center">
-                            <TextBlock Text="App Theme" FontWeight="SemiBold" />
-                            <TextBlock Text="Switch between System, Dark, or Light Fluent theme." FontSize="12" Opacity="0.7" TextWrapping="Wrap" />
+                            <TextBlock loc:Localize.Key="Settings.Language.Title" Text="Display Language" FontWeight="SemiBold" />
+                            <TextBlock loc:Localize.Key="Settings.Language.Desc" Text="Choose the interface language for FireBrick." FontSize="12" Opacity="0.7" TextWrapping="Wrap" />
                         </StackPanel>
-                        <ComboBox x:Name="ThemeCombo" Grid.Column="1" Width="150" VerticalAlignment="Center" SelectionChanged="ThemeCombo_SelectionChanged">
-                            <ComboBoxItem Content="System" Tag="System" />
-                            <ComboBoxItem Content="Dark" Tag="Dark" />
-                            <ComboBoxItem Content="Light" Tag="Light" />
+                        <ComboBox x:Name="LanguageCombo" Grid.Column="1" Width="210" VerticalAlignment="Center" SelectionChanged="LanguageCombo_SelectionChanged" />
+                    </Grid>
+
+                    <Grid ColumnSpacing="16">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Spacing="2" VerticalAlignment="Center">
+                            <TextBlock loc:Localize.Key="Settings.Theme.Title" Text="App Theme" FontWeight="SemiBold" />
+                            <TextBlock loc:Localize.Key="Settings.Theme.Desc" Text="Switch between System, Dark, or Light Fluent theme." FontSize="12" Opacity="0.7" TextWrapping="Wrap" />
+                        </StackPanel>
+                        <ComboBox x:Name="ThemeCombo" Grid.Column="1" Width="210" VerticalAlignment="Center" SelectionChanged="ThemeCombo_SelectionChanged">
+                            <ComboBoxItem loc:Localize.Key="Settings.Theme.System" Content="System" Tag="System" />
+                            <ComboBoxItem loc:Localize.Key="Settings.Theme.Dark" Content="Dark" Tag="Dark" />
+                            <ComboBoxItem loc:Localize.Key="Settings.Theme.Light" Content="Light" Tag="Light" />
                         </ComboBox>
                     </Grid>
 
@@ -37,12 +50,12 @@
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <StackPanel Spacing="2" VerticalAlignment="Center">
-                            <TextBlock Text="Alert Notification View" FontWeight="SemiBold" />
-                            <TextBlock Text="Choose Expanded (full destination &amp; scope details) or Condensed (compact app info &amp; icon-only actions)." FontSize="12" Opacity="0.7" TextWrapping="Wrap" />
+                            <TextBlock loc:Localize.Key="Settings.AlertView.Title" Text="Alert Notification View" FontWeight="SemiBold" />
+                            <TextBlock loc:Localize.Key="Settings.AlertView.Desc" Text="Choose Expanded (full destination &amp; scope details) or Condensed (compact app info &amp; icon-only actions)." FontSize="12" Opacity="0.7" TextWrapping="Wrap" />
                         </StackPanel>
-                        <ComboBox x:Name="AlertViewCombo" Grid.Column="1" Width="150" VerticalAlignment="Center" SelectionChanged="AlertViewCombo_SelectionChanged">
-                            <ComboBoxItem Content="Expanded" Tag="Expanded" />
-                            <ComboBoxItem Content="Condensed" Tag="Condensed" />
+                        <ComboBox x:Name="AlertViewCombo" Grid.Column="1" Width="210" VerticalAlignment="Center" SelectionChanged="AlertViewCombo_SelectionChanged">
+                            <ComboBoxItem loc:Localize.Key="Settings.AlertView.Expanded" Content="Expanded" Tag="Expanded" />
+                            <ComboBoxItem loc:Localize.Key="Settings.AlertView.Condensed" Content="Condensed" Tag="Condensed" />
                         </ComboBox>
                     </Grid>
 
@@ -52,10 +65,10 @@
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <StackPanel Spacing="2" VerticalAlignment="Center">
-                            <TextBlock Text="App Lookup Search Engine" FontWeight="SemiBold" />
-                            <TextBlock Text="Search engine used when clicking the lookup button in connection alerts." FontSize="12" Opacity="0.7" TextWrapping="Wrap" />
+                            <TextBlock loc:Localize.Key="Settings.SearchEngine.Title" Text="App Lookup Search Engine" FontWeight="SemiBold" />
+                            <TextBlock loc:Localize.Key="Settings.SearchEngine.Desc" Text="Search engine used when clicking the lookup button in connection alerts." FontSize="12" Opacity="0.7" TextWrapping="Wrap" />
                         </StackPanel>
-                        <ComboBox x:Name="SearchEngineCombo" Grid.Column="1" Width="150" VerticalAlignment="Center" SelectionChanged="SearchEngineCombo_SelectionChanged">
+                        <ComboBox x:Name="SearchEngineCombo" Grid.Column="1" Width="210" VerticalAlignment="Center" SelectionChanged="SearchEngineCombo_SelectionChanged">
                             <ComboBoxItem Content="Google" Tag="Google" />
                             <ComboBoxItem Content="Bing" Tag="Bing" />
                             <ComboBoxItem Content="DuckDuckGo" Tag="DuckDuckGo" />
@@ -73,8 +86,8 @@
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <StackPanel Spacing="2" VerticalAlignment="Center">
-                            <TextBlock Text="Reverse DNS Lookup (PTR)" FontWeight="SemiBold" />
-                            <TextBlock Text="Resolve remote IP addresses to hostnames in Connections Log and Alerts." FontSize="12" Opacity="0.7" TextWrapping="Wrap" />
+                            <TextBlock loc:Localize.Key="Settings.ReverseDns.Title" Text="Reverse DNS Lookup (PTR)" FontWeight="SemiBold" />
+                            <TextBlock loc:Localize.Key="Settings.ReverseDns.Desc" Text="Resolve remote IP addresses to hostnames in Connections Log and Alerts." FontSize="12" Opacity="0.7" TextWrapping="Wrap" />
                         </StackPanel>
                         <ToggleSwitch x:Name="ReverseDnsToggle" Grid.Column="1" MinWidth="0" HorizontalAlignment="Right" VerticalAlignment="Center" OnContent="On" OffContent="Off" Toggled="ReverseDnsToggle_Toggled" />
                     </Grid>
@@ -85,8 +98,8 @@
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <StackPanel Spacing="2" VerticalAlignment="Center">
-                            <TextBlock Text="GeoIP &amp; Organization Lookup" FontWeight="SemiBold" />
-                            <TextBlock Text="Show destination country code and organization (e.g. US • Microsoft) for public remote IPs." FontSize="12" Opacity="0.7" TextWrapping="Wrap" />
+                            <TextBlock loc:Localize.Key="Settings.GeoIp.Title" Text="GeoIP &amp; Organization Lookup" FontWeight="SemiBold" />
+                            <TextBlock loc:Localize.Key="Settings.GeoIp.Desc" Text="Show destination country code and organization (e.g. US • Microsoft) for public remote IPs." FontSize="12" Opacity="0.7" TextWrapping="Wrap" />
                         </StackPanel>
                         <ToggleSwitch x:Name="GeoIpToggle" Grid.Column="1" MinWidth="0" HorizontalAlignment="Right" VerticalAlignment="Center" OnContent="On" OffContent="Off" Toggled="GeoIpToggle_Toggled" />
                     </Grid>
@@ -97,8 +110,8 @@
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <StackPanel Spacing="2" VerticalAlignment="Center">
-                            <TextBlock Text="Kill Active TCP Connections on Block" FontWeight="SemiBold" />
-                            <TextBlock Text="Immediately sever existing established TCP sockets when you block an application." FontSize="12" Opacity="0.7" TextWrapping="Wrap" />
+                            <TextBlock loc:Localize.Key="Settings.KillOnBlock.Title" Text="Kill Active TCP Connections on Block" FontWeight="SemiBold" />
+                            <TextBlock loc:Localize.Key="Settings.KillOnBlock.Desc" Text="Immediately sever existing established TCP sockets when you block an application." FontSize="12" Opacity="0.7" TextWrapping="Wrap" />
                         </StackPanel>
                         <ToggleSwitch x:Name="KillOnBlockToggle" Grid.Column="1" MinWidth="0" HorizontalAlignment="Right" VerticalAlignment="Center" OnContent="On" OffContent="Off" Toggled="KillOnBlockToggle_Toggled" />
                     </Grid>
@@ -113,8 +126,8 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel Spacing="2" VerticalAlignment="Center">
-                        <TextBlock Text="Default Temporary Rule Duration (Minutes)" FontWeight="SemiBold" />
-                        <TextBlock Text="Used when clicking 'Allow Temporarily' from notifications or the Connections Log." FontSize="12" Opacity="0.7" TextWrapping="Wrap" />
+                        <TextBlock loc:Localize.Key="Settings.TempDuration.Title" Text="Default Temporary Rule Duration (Minutes)" FontWeight="SemiBold" />
+                        <TextBlock loc:Localize.Key="Settings.TempDuration.Desc" Text="Used when clicking 'Allow Temporarily' from notifications or the Connections Log." FontSize="12" Opacity="0.7" TextWrapping="Wrap" />
                     </StackPanel>
                     <NumberBox x:Name="DefaultTempMinsBox" Grid.Column="1" Width="185" VerticalAlignment="Center" Minimum="1" Maximum="1440" SpinButtonPlacementMode="Inline" ValueChanged="DefaultTempMinsBox_ValueChanged" />
                 </Grid>
@@ -129,8 +142,8 @@
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <StackPanel Spacing="2" VerticalAlignment="Center">
-                            <TextBlock Text="Minimize to System Tray on Close" FontWeight="SemiBold" />
-                            <TextBlock Text="Clicking the window close button hides FireBrick to the notification area instead of exiting." FontSize="12" Opacity="0.7" TextWrapping="Wrap" />
+                            <TextBlock loc:Localize.Key="Settings.CloseToTray.Title" Text="Minimize to System Tray on Close" FontWeight="SemiBold" />
+                            <TextBlock loc:Localize.Key="Settings.CloseToTray.Desc" Text="Clicking the window close button hides FireBrick to the notification area instead of exiting." FontSize="12" Opacity="0.7" TextWrapping="Wrap" />
                         </StackPanel>
                         <ToggleSwitch x:Name="CloseToTrayToggle" Grid.Column="1" MinWidth="0" HorizontalAlignment="Right" VerticalAlignment="Center" OnContent="On" OffContent="Off" Toggled="CloseToTrayToggle_Toggled" />
                     </Grid>
@@ -141,8 +154,8 @@
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <StackPanel Spacing="2" VerticalAlignment="Center">
-                            <TextBlock Text="Start Minimized to System Tray" FontWeight="SemiBold" />
-                            <TextBlock Text="Launch FireBrick quietly in the system tray without opening the main window." FontSize="12" Opacity="0.7" TextWrapping="Wrap" />
+                            <TextBlock loc:Localize.Key="Settings.StartMinimized.Title" Text="Start Minimized to System Tray" FontWeight="SemiBold" />
+                            <TextBlock loc:Localize.Key="Settings.StartMinimized.Desc" Text="Launch FireBrick quietly in the system tray without opening the main window." FontSize="12" Opacity="0.7" TextWrapping="Wrap" />
                         </StackPanel>
                         <ToggleSwitch x:Name="StartMinimizedToggle" Grid.Column="1" MinWidth="0" HorizontalAlignment="Right" VerticalAlignment="Center" OnContent="On" OffContent="Off" Toggled="StartMinimizedToggle_Toggled" />
                     </Grid>
@@ -153,8 +166,8 @@
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <StackPanel Spacing="2" VerticalAlignment="Center">
-                            <TextBlock Text="Start FireBrick with Windows" FontWeight="SemiBold" />
-                            <TextBlock Text="Automatically launch FireBrick when you sign into Windows." FontSize="12" Opacity="0.7" TextWrapping="Wrap" />
+                            <TextBlock loc:Localize.Key="Settings.StartWithWindows.Title" Text="Start FireBrick with Windows" FontWeight="SemiBold" />
+                            <TextBlock loc:Localize.Key="Settings.StartWithWindows.Desc" Text="Automatically launch FireBrick when you sign into Windows." FontSize="12" Opacity="0.7" TextWrapping="Wrap" />
                         </StackPanel>
                         <ToggleSwitch x:Name="StartWithWindowsToggle" Grid.Column="1" MinWidth="0" HorizontalAlignment="Right" VerticalAlignment="Center" OnContent="On" OffContent="Off" Toggled="StartWithWindowsToggle_Toggled" />
                     </Grid>
@@ -169,8 +182,8 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel Spacing="2" VerticalAlignment="Center">
-                        <TextBlock Text="Windows Explorer Shell Integration" FontWeight="SemiBold" />
-                        <TextBlock Text="Adds 'FireBrick: Allow/Block through Firewall' to the right-click context menu of .exe files." FontSize="12" Opacity="0.7" TextWrapping="Wrap" />
+                        <TextBlock loc:Localize.Key="Settings.ShellMenu.Title" Text="Windows Explorer Shell Integration" FontWeight="SemiBold" />
+                        <TextBlock loc:Localize.Key="Settings.ShellMenu.Desc" Text="Adds 'FireBrick: Allow/Block through Firewall' to the right-click context menu of .exe files." FontSize="12" Opacity="0.7" TextWrapping="Wrap" />
                     </StackPanel>
                     <ToggleSwitch x:Name="ShellMenuToggle" Grid.Column="1" MinWidth="0" HorizontalAlignment="Right" VerticalAlignment="Center" OnContent="On" OffContent="Off" Toggled="ShellMenuToggle_Toggled" />
                 </Grid>
@@ -184,25 +197,25 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel Spacing="2" VerticalAlignment="Center">
-                        <TextBlock Text="WFP Connection Auditing Policy" FontWeight="SemiBold" />
-                        <TextBlock Text="Enables Windows Filtering Platform Success/Failure audit events (5152/5156/5157) required for the Connections Log and block notifications." FontSize="12" Opacity="0.7" TextWrapping="Wrap" />
+                        <TextBlock loc:Localize.Key="Settings.WfpAudit.Title" Text="WFP Connection Auditing Policy" FontWeight="SemiBold" />
+                        <TextBlock loc:Localize.Key="Settings.WfpAudit.Desc" Text="Enables Windows Filtering Platform Success/Failure audit events (5152/5156/5157) required for the Connections Log and block notifications." FontSize="12" Opacity="0.7" TextWrapping="Wrap" />
                     </StackPanel>
-                    <Button Grid.Column="1" Content="Enable Auditing" VerticalAlignment="Center" Click="EnableAuditButton_Click" />
+                    <Button Grid.Column="1" loc:Localize.Key="Settings.WfpAudit.Button" Content="Enable Auditing" VerticalAlignment="Center" Click="EnableAuditButton_Click" />
                 </Grid>
             </Border>
 
             <!-- Elevation & Service -->
             <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="8" Padding="16">
                 <StackPanel Spacing="10">
-                    <TextBlock Text="Privileges &amp; Background Service" FontWeight="SemiBold" />
+                    <TextBlock loc:Localize.Key="Settings.Service.Title" Text="Privileges &amp; Background Service" FontWeight="SemiBold" />
                     <TextBlock x:Name="PrivilegeStatusText" FontSize="12" Opacity="0.75" TextWrapping="Wrap" />
                     <StackPanel Orientation="Horizontal" Spacing="8">
-                        <Button x:Name="RelaunchAdminBtn" Content="Relaunch as Administrator" Click="RelaunchAdminButton_Click" />
-                        <Button x:Name="InstallServiceBtn" Content="Install Service" Click="InstallServiceButton_Click" />
-                        <Button x:Name="StartServiceBtn" Content="Start Service" Click="StartServiceButton_Click" />
-                        <Button x:Name="StopServiceBtn" Content="Stop Service" Click="StopServiceButton_Click" />
-                        <Button x:Name="UninstallServiceBtn" Content="Uninstall Service" Click="UninstallServiceButton_Click" />
-                        <Button Content="Copy Install Command" Click="CopyServiceCommandButton_Click" />
+                        <Button x:Name="RelaunchAdminBtn" loc:Localize.Key="Settings.Service.RelaunchAdmin" Content="Relaunch as Administrator" Click="RelaunchAdminButton_Click" />
+                        <Button x:Name="InstallServiceBtn" loc:Localize.Key="Settings.Service.Install" Content="Install Service" Click="InstallServiceButton_Click" />
+                        <Button x:Name="StartServiceBtn" loc:Localize.Key="Settings.Service.Start" Content="Start Service" Click="StartServiceButton_Click" />
+                        <Button x:Name="StopServiceBtn" loc:Localize.Key="Settings.Service.Stop" Content="Stop Service" Click="StopServiceButton_Click" />
+                        <Button x:Name="UninstallServiceBtn" loc:Localize.Key="Settings.Service.Uninstall" Content="Uninstall Service" Click="UninstallServiceButton_Click" />
+                        <Button loc:Localize.Key="Settings.Service.CopyCmd" Content="Copy Install Command" Click="CopyServiceCommandButton_Click" />
                     </StackPanel>
                 </StackPanel>
             </Border>
@@ -215,8 +228,8 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel Spacing="2" VerticalAlignment="Center">
-                        <TextBlock Text="Send diagnostics &amp; usage" FontWeight="SemiBold" />
-                        <TextBlock Text="Helps improve FireBrick by sending anonymous daily usage, interception counts, and crash counts. No personal data, IPs, or app paths are collected." FontSize="12" Opacity="0.7" TextWrapping="Wrap" />
+                        <TextBlock loc:Localize.Key="Settings.Diagnostics.Title" Text="Send diagnostics &amp; usage" FontWeight="SemiBold" />
+                        <TextBlock loc:Localize.Key="Settings.Diagnostics.Desc" Text="Helps improve FireBrick by sending anonymous daily usage, interception counts, and crash counts. No personal data, IPs, or app paths are collected." FontSize="12" Opacity="0.7" TextWrapping="Wrap" />
                     </StackPanel>
                     <ToggleSwitch x:Name="DiagnosticsToggle" Grid.Column="1" MinWidth="0" HorizontalAlignment="Right" VerticalAlignment="Center" OnContent="On" OffContent="Off" Toggled="DiagnosticsToggle_Toggled" />
                 </Grid>
@@ -225,7 +238,7 @@
             <!-- About & Version -->
             <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="8" Padding="16">
                 <StackPanel Spacing="4">
-                    <TextBlock Text="About FireBrick" FontWeight="SemiBold" />
+                    <TextBlock loc:Localize.Key="Settings.About.Title" Text="About FireBrick" FontWeight="SemiBold" />
                     <TextBlock x:Name="AboutVersionText" FontSize="12" Opacity="0.75" />
                 </StackPanel>
             </Border>

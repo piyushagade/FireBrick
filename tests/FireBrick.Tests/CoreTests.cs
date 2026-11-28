@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http;
 using FireBrick.Core.Engine;
 using FireBrick.Core.Ipc;
+using FireBrick.Core.Localization;
 using FireBrick.Core.Models;
 using Xunit;
 
@@ -625,6 +626,35 @@ public class CoreTests
         {
             if (Directory.Exists(tmpDir)) Directory.Delete(tmpDir, recursive: true);
         }
+    }
+
+    [Fact]
+    public void LocalizationService_LoadsAllLocalesWithEnglishFallback()
+    {
+        var localesDir = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "src", "FireBrick.App", "Assets", "Locales"));
+        Assert.True(Directory.Exists(localesDir), $"Locales directory not found at {localesDir}");
+
+        var svc = new LocalizationService(localesDir);
+        Assert.Equal("en", svc.CurrentLanguage);
+        Assert.Equal("Dashboard", svc.T("Nav.Dashboard"));
+
+        string? eventCode = null;
+        svc.LanguageChanged += (_, code) => eventCode = code;
+
+        foreach (var lang in LocalizationService.SupportedLanguages)
+        {
+            svc.SetLanguage(lang.Code);
+            Assert.Equal(lang.Code, svc.CurrentLanguage);
+            Assert.Equal(lang.Code, eventCode);
+            Assert.NotEqual("Nav.Dashboard", svc.T("Nav.Dashboard"));
+            Assert.NotEqual("FirstRun.Title", svc.T("FirstRun.Title"));
+        }
+
+        // Fallback to key if unknown, and default AppSettingsDto language is English with first-run prompt pending
+        Assert.Equal("NonExistent.Key", svc.T("NonExistent.Key"));
+        var defaults = new AppSettingsDto();
+        Assert.Equal("en", defaults.Language);
+        Assert.False(defaults.HasSelectedLanguage);
     }
 
     private sealed class StubHttpHandler(Func<HttpRequestMessage, HttpResponseMessage> responder) : HttpMessageHandler

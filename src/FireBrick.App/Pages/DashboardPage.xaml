@@ -3,11 +3,12 @@
     x:Class="FireBrick.App.Pages.DashboardPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:loc="using:FireBrick.App.Localization"
     xmlns:models="using:FireBrick.Core.Models">
 
     <Grid>
         <ScrollViewer VerticalScrollBarVisibility="Auto">
-            <StackPanel Spacing="20" MaxWidth="1120" HorizontalAlignment="Stretch" Padding="24,16,28,24">
+            <StackPanel Spacing="20" HorizontalAlignment="Stretch" Padding="24,16,28,24">
 
             <!-- Header -->
             <Grid>
@@ -16,8 +17,8 @@
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
                 <StackPanel Spacing="4">
-                    <TextBlock Text="Firewall Control Center" Style="{ThemeResource TitleTextBlockStyle}" />
-                    <TextBlock Text="Manage Windows Defender Firewall profiles, notification modes, and live telemetry." Opacity="0.7" />
+                    <TextBlock loc:Localize.Key="Dashboard.Title" Text="Firewall Control Center" Style="{ThemeResource TitleTextBlockStyle}" />
+                    <TextBlock loc:Localize.Key="Dashboard.Subtitle" Text="Manage Windows Defender Firewall profiles, notification modes, and live telemetry." Opacity="0.7" />
                 </StackPanel>
                 <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                     <Button Style="{ThemeResource AccentButtonStyle}"
@@ -69,11 +70,11 @@
                         </StackPanel>
 
                         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                            <Button x:Name="ElevateButton" Content="Run as Administrator" Visibility="Collapsed" Click="ElevateButton_Click" />
+                            <Button x:Name="ElevateButton" loc:Localize.Key="Dashboard.RunAsAdmin" Content="Run as Administrator" Visibility="Collapsed" Click="ElevateButton_Click" />
                             <Button Click="OpenWfMscButton_Click" ToolTipService.ToolTip="Open Windows Defender Firewall with Advanced Security (wf.msc)">
                                 <StackPanel Orientation="Horizontal" Spacing="6">
                                     <FontIcon Glyph="&#xE8A7;" FontSize="12" />
-                                    <TextBlock Text="Open WF.msc" />
+                                    <TextBlock loc:Localize.Key="Dashboard.OpenWfMsc" Text="Open WF.msc" />
                                 </StackPanel>
                             </Button>
                         </StackPanel>
@@ -94,7 +95,7 @@
                         </Grid.ColumnDefinitions>
 
                         <StackPanel Grid.Column="0" Spacing="3">
-                            <TextBlock Text="ACTIVE RULES" FontSize="11" FontWeight="SemiBold" Opacity="0.65" />
+                            <TextBlock loc:Localize.Key="Dashboard.Metric.ActiveRules" Text="ACTIVE RULES" FontSize="11" FontWeight="SemiBold" Opacity="0.65" />
                             <TextBlock x:Name="EnabledRulesText" Text="—" FontSize="24" FontWeight="SemiBold" />
                             <TextBlock x:Name="TotalRulesSubText" Text="of — total" FontSize="12" Opacity="0.65" />
                         </StackPanel>
@@ -102,26 +103,26 @@
                         <Border Grid.Column="1" Width="1" Background="{ThemeResource DividerStrokeColorDefaultBrush}" Margin="0,4" />
 
                         <StackPanel Grid.Column="2" Spacing="3">
-                            <TextBlock Text="BLOCKED EVENTS" FontSize="11" FontWeight="SemiBold" Opacity="0.65" />
+                            <TextBlock loc:Localize.Key="Dashboard.Metric.BlockedEvents" Text="BLOCKED EVENTS" FontSize="11" FontWeight="SemiBold" Opacity="0.65" />
                             <TextBlock x:Name="BlockedEventsText" Text="—" FontSize="24" FontWeight="SemiBold" Foreground="{StaticResource FireBrickBlockBrush}" />
-                            <TextBlock Text="from WFP Security Log" FontSize="12" Opacity="0.65" />
+                            <TextBlock loc:Localize.Key="Dashboard.Metric.BlockedEventsSub" Text="from WFP Security Log" FontSize="12" Opacity="0.65" />
                         </StackPanel>
 
                         <Border Grid.Column="3" Width="1" Background="{ThemeResource DividerStrokeColorDefaultBrush}" Margin="0,4" />
 
                         <StackPanel Grid.Column="4" Spacing="3">
-                            <TextBlock Text="TEMPORARY RULES" FontSize="11" FontWeight="SemiBold" Opacity="0.65" />
+                            <TextBlock loc:Localize.Key="Dashboard.Metric.TempRules" Text="TEMPORARY RULES" FontSize="11" FontWeight="SemiBold" Opacity="0.65" />
                             <TextBlock x:Name="TempRulesText" Text="—" FontSize="24" FontWeight="SemiBold" Foreground="{StaticResource FireBrickAccentBrush}" />
-                            <TextBlock Text="auto-expiring rules" FontSize="12" Opacity="0.65" TextTrimming="CharacterEllipsis" />
+                            <TextBlock loc:Localize.Key="Dashboard.Metric.TempRulesSub" Text="auto-expiring rules" FontSize="12" Opacity="0.65" TextTrimming="CharacterEllipsis" />
                         </StackPanel>
 
                         <Border Grid.Column="5" Width="1" Background="{ThemeResource DividerStrokeColorDefaultBrush}" Margin="0,4" />
 
                         <StackPanel Grid.Column="6" Spacing="3">
-                            <TextBlock Text="INVALID RULES" FontSize="11" FontWeight="SemiBold" Opacity="0.65" />
+                            <TextBlock loc:Localize.Key="Dashboard.Metric.InvalidRules" Text="INVALID RULES" FontSize="11" FontWeight="SemiBold" Opacity="0.65" />
                             <TextBlock x:Name="InvalidRulesText" Text="—" FontSize="24" FontWeight="SemiBold" Foreground="{StaticResource FireBrickWarnBrush}" />
-                            <TextBlock x:Name="NoInvalidRulesText" Text="all paths valid" FontSize="12" Opacity="0.65" />
-                            <HyperlinkButton x:Name="CleanupInvalidLink" Content="Clean up orphaned" Padding="0" FontSize="12" Visibility="Collapsed" Click="CleanupInvalidLink_Click" />
+                            <TextBlock x:Name="NoInvalidRulesText" loc:Localize.Key="Dashboard.Metric.AllPathsValid" Text="all paths valid" FontSize="12" Opacity="0.65" />
+                            <HyperlinkButton x:Name="CleanupInvalidLink" loc:Localize.Key="Dashboard.Metric.CleanupOrphaned" Content="Clean up orphaned" Padding="0" FontSize="12" Visibility="Collapsed" Click="CleanupInvalidLink_Click" />
                         </StackPanel>
                     </Grid>
 
@@ -133,7 +134,7 @@
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
-                        <TextBlock Grid.Column="0" Text="Windows Firewall Profiles" FontSize="12" FontWeight="SemiBold" Opacity="0.7" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="0" loc:Localize.Key="Dashboard.WindowsProfiles" Text="Windows Firewall Profiles" FontSize="12" FontWeight="SemiBold" Opacity="0.7" VerticalAlignment="Center" />
                         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" VerticalAlignment="Center">
                             <Border CornerRadius="12" Padding="10,4" Background="{StaticResource FireBrickMutedBadgeBg}">
                                 <StackPanel Orientation="Horizontal" Spacing="6">
@@ -162,7 +163,7 @@
 
             <!-- WFC Filtering Profiles -->
             <StackPanel Spacing="10">
-                <TextBlock Text="Filtering Profile" Style="{ThemeResource SubtitleTextBlockStyle}" />
+                <TextBlock loc:Localize.Key="Dashboard.FilteringProfile" Text="Filtering Profile" Style="{ThemeResource SubtitleTextBlockStyle}" />
                 <Grid ColumnSpacing="12" RowSpacing="12">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
@@ -176,8 +177,8 @@
                     <Border Grid.Row="0" Grid.Column="0" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="8" Padding="16">
                         <RadioButton x:Name="HighProfileRadio" GroupName="FirewallProfiles" Tag="HighFiltering" Checked="ProfileRadio_Checked">
                             <StackPanel Spacing="4" Margin="4,0,0,0">
-                                <TextBlock Text="High Filtering (Lockdown)" FontWeight="SemiBold" Foreground="#3B82F6" />
-                                <TextBlock Text="Blocks all outbound and inbound connections regardless of rules. Use in emergencies." TextWrapping="Wrap" FontSize="12" Opacity="0.75" />
+                                <TextBlock loc:Localize.Key="Dashboard.Profile.High.Title" Text="High Filtering (Lockdown)" FontWeight="SemiBold" Foreground="#3B82F6" />
+                                <TextBlock loc:Localize.Key="Dashboard.Profile.High.Desc" Text="Blocks all outbound and inbound connections regardless of rules. Use in emergencies." TextWrapping="Wrap" FontSize="12" Opacity="0.75" />
                             </StackPanel>
                         </RadioButton>
                     </Border>
@@ -185,8 +186,8 @@
                     <Border Grid.Row="0" Grid.Column="1" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="8" Padding="16">
                         <RadioButton x:Name="MediumProfileRadio" GroupName="FirewallProfiles" Tag="MediumFiltering" Checked="ProfileRadio_Checked">
                             <StackPanel Spacing="4" Margin="4,0,0,0">
-                                <TextBlock Text="Medium Filtering (Recommended)" FontWeight="SemiBold" Foreground="#22C55E" />
-                                <TextBlock Text="Blocks outbound connections that do not match an Allow rule. Only approved programs can connect." TextWrapping="Wrap" FontSize="12" Opacity="0.75" />
+                                <TextBlock loc:Localize.Key="Dashboard.Profile.Medium.Title" Text="Medium Filtering (Recommended)" FontWeight="SemiBold" Foreground="#22C55E" />
+                                <TextBlock loc:Localize.Key="Dashboard.Profile.Medium.Desc" Text="Blocks outbound connections that do not match an Allow rule. Only approved programs can connect." TextWrapping="Wrap" FontSize="12" Opacity="0.75" />
                             </StackPanel>
                         </RadioButton>
                     </Border>
@@ -194,8 +195,8 @@
                     <Border Grid.Row="1" Grid.Column="0" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="8" Padding="16">
                         <RadioButton x:Name="LowProfileRadio" GroupName="FirewallProfiles" Tag="LowFiltering" Checked="ProfileRadio_Checked">
                             <StackPanel Spacing="4" Margin="4,0,0,0">
-                                <TextBlock Text="Low Filtering (Windows Default)" FontWeight="SemiBold" Foreground="#F59E0B" />
-                                <TextBlock Text="Allows outbound connections unless an explicit Block rule matches. Inbound blocked by default." TextWrapping="Wrap" FontSize="12" Opacity="0.75" />
+                                <TextBlock loc:Localize.Key="Dashboard.Profile.Low.Title" Text="Low Filtering (Windows Default)" FontWeight="SemiBold" Foreground="#F59E0B" />
+                                <TextBlock loc:Localize.Key="Dashboard.Profile.Low.Desc" Text="Allows outbound connections unless an explicit Block rule matches. Inbound blocked by default." TextWrapping="Wrap" FontSize="12" Opacity="0.75" />
                             </StackPanel>
                         </RadioButton>
                     </Border>
@@ -203,8 +204,8 @@
                     <Border Grid.Row="1" Grid.Column="1" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="8" Padding="16">
                         <RadioButton x:Name="NoProfileRadio" GroupName="FirewallProfiles" Tag="NoFiltering" Checked="ProfileRadio_Checked">
                             <StackPanel Spacing="4" Margin="4,0,0,0">
-                                <TextBlock Text="No Filtering (Disabled)" FontWeight="SemiBold" Foreground="#EF4444" />
-                                <TextBlock Text="Turns off Windows Defender Firewall across Domain, Private, and Public profiles." TextWrapping="Wrap" FontSize="12" Opacity="0.75" />
+                                <TextBlock loc:Localize.Key="Dashboard.Profile.No.Title" Text="No Filtering (Disabled)" FontWeight="SemiBold" Foreground="#EF4444" />
+                                <TextBlock loc:Localize.Key="Dashboard.Profile.No.Desc" Text="Turns off Windows Defender Firewall across Domain, Private, and Public profiles." TextWrapping="Wrap" FontSize="12" Opacity="0.75" />
                             </StackPanel>
                         </RadioButton>
                     </Border>
@@ -213,7 +214,7 @@
 
             <!-- Notification Mode -->
             <StackPanel Spacing="10">
-                <TextBlock Text="Notifications &amp; Learning Mode" Style="{ThemeResource SubtitleTextBlockStyle}" />
+                <TextBlock loc:Localize.Key="Dashboard.NotificationsSection" Text="Notifications &amp; Learning Mode" Style="{ThemeResource SubtitleTextBlockStyle}" />
                 <Grid ColumnSpacing="12">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
@@ -225,8 +226,8 @@
                     <Border Grid.Column="0" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="8" Padding="14,12">
                         <RadioButton x:Name="NotifDisabledRadio" GroupName="NotifModes" Tag="Disabled" Checked="NotificationRadio_Checked" VerticalAlignment="Top" MinWidth="0">
                             <StackPanel Spacing="4" Margin="2,0,0,0">
-                                <TextBlock Text="Disabled" FontWeight="SemiBold" FontSize="13" />
-                                <TextBlock Text="Log blocked events silently without popups." FontSize="12" Opacity="0.7" TextWrapping="Wrap" />
+                                <TextBlock loc:Localize.Key="Dashboard.Notif.Disabled.Title" Text="Disabled" FontWeight="SemiBold" FontSize="13" />
+                                <TextBlock loc:Localize.Key="Dashboard.Notif.Disabled.Desc" Text="Log blocked events silently without popups." FontSize="12" Opacity="0.7" TextWrapping="Wrap" />
                             </StackPanel>
                         </RadioButton>
                     </Border>
@@ -234,8 +235,8 @@
                     <Border Grid.Column="1" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="8" Padding="14,12">
                         <RadioButton x:Name="NotifDisplayRadio" GroupName="NotifModes" Tag="DisplayNotifications" Checked="NotificationRadio_Checked" VerticalAlignment="Top" MinWidth="0">
                             <StackPanel Spacing="4" Margin="2,0,0,0">
-                                <TextBlock Text="Display Alerts" FontWeight="SemiBold" FontSize="13" />
-                                <TextBlock Text="Show floating alert for blocked outbound apps." FontSize="12" Opacity="0.7" TextWrapping="Wrap" />
+                                <TextBlock loc:Localize.Key="Dashboard.Notif.Display.Title" Text="Display Alerts" FontWeight="SemiBold" FontSize="13" />
+                                <TextBlock loc:Localize.Key="Dashboard.Notif.Display.Desc" Text="Show floating alert for blocked outbound apps." FontSize="12" Opacity="0.7" TextWrapping="Wrap" />
                             </StackPanel>
                         </RadioButton>
                     </Border>
@@ -243,8 +244,8 @@
                     <Border Grid.Column="2" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="8" Padding="14,12">
                         <RadioButton x:Name="NotifLowRadio" GroupName="NotifModes" Tag="LowNotification" Checked="NotificationRadio_Checked" VerticalAlignment="Top" MinWidth="0">
                             <StackPanel Spacing="4" Margin="2,0,0,0">
-                                <TextBlock Text="Unsigned Only" FontWeight="SemiBold" FontSize="13" />
-                                <TextBlock Text="Only prompt when an unsigned app is blocked." FontSize="12" Opacity="0.7" TextWrapping="Wrap" />
+                                <TextBlock loc:Localize.Key="Dashboard.Notif.Unsigned.Title" Text="Unsigned Only" FontWeight="SemiBold" FontSize="13" />
+                                <TextBlock loc:Localize.Key="Dashboard.Notif.Unsigned.Desc" Text="Only prompt when an unsigned app is blocked." FontSize="12" Opacity="0.7" TextWrapping="Wrap" />
                             </StackPanel>
                         </RadioButton>
                     </Border>
@@ -252,8 +253,8 @@
                     <Border Grid.Column="3" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="8" Padding="14,12">
                         <RadioButton x:Name="NotifLearningRadio" GroupName="NotifModes" Tag="LearningMode" Checked="NotificationRadio_Checked" VerticalAlignment="Top" MinWidth="0">
                             <StackPanel Spacing="4" Margin="2,0,0,0">
-                                <TextBlock Text="Learning Mode" FontWeight="SemiBold" FontSize="13" />
-                                <TextBlock Text="Auto-allow digitally signed outbound apps." FontSize="12" Opacity="0.7" TextWrapping="Wrap" />
+                                <TextBlock loc:Localize.Key="Dashboard.Notif.Learning.Title" Text="Learning Mode" FontWeight="SemiBold" FontSize="13" />
+                                <TextBlock loc:Localize.Key="Dashboard.Notif.Learning.Desc" Text="Auto-allow digitally signed outbound apps." FontSize="12" Opacity="0.7" TextWrapping="Wrap" />
                             </StackPanel>
                         </RadioButton>
                     </Border>
@@ -278,7 +279,7 @@
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                                     <FontIcon Glyph="&#xE774;" FontSize="14" Opacity="0.85" VerticalAlignment="Center" />
-                                    <TextBlock Text="Live Active Apps" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                    <TextBlock loc:Localize.Key="Dashboard.LiveApps.Title" Text="Live Active Apps" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" />
                                 </StackPanel>
                                 <Border Grid.Column="1" CornerRadius="10" Padding="8,2" Background="{StaticResource FireBrickMutedBadgeBg}" VerticalAlignment="Center">
                                     <TextBlock x:Name="LiveSocketsBadgeText" Text="—" FontSize="11" Opacity="0.8" />
@@ -287,7 +288,7 @@
                         </Border>
 
                         <StackPanel Padding="16,12,16,8" Spacing="8">
-                            <TextBlock x:Name="EmptyLiveAppsText" Text="No active connections detected right now." FontSize="12" Opacity="0.65" Visibility="Collapsed" Margin="0,0,0,8" />
+                            <TextBlock x:Name="EmptyLiveAppsText" loc:Localize.Key="Dashboard.LiveApps.Empty" Text="No active connections detected right now." FontSize="12" Opacity="0.65" Visibility="Collapsed" Margin="0,0,0,8" />
 
                             <ItemsControl x:Name="LiveActiveAppsList">
                                 <ItemsControl.ItemTemplate>
@@ -325,7 +326,7 @@
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                                     <FontIcon Glyph="&#xEA18;" FontSize="14" Opacity="0.85" VerticalAlignment="Center" />
-                                    <TextBlock Text="Security Posture" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                    <TextBlock loc:Localize.Key="Dashboard.Posture.Title" Text="Security Posture" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" />
                                 </StackPanel>
                                 <Border Grid.Column="1" CornerRadius="10" Padding="8,2" Background="{StaticResource FireBrickMutedBadgeBg}" VerticalAlignment="Center">
                                     <StackPanel Orientation="Horizontal" Spacing="5">
@@ -345,7 +346,7 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <Ellipse x:Name="RuleLockDot" Grid.Column="0" Width="8" Height="8" Fill="Gray" VerticalAlignment="Center" />
-                                <TextBlock Grid.Column="1" Text="Rule Lock Guard" FontSize="12" Opacity="0.85" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="1" loc:Localize.Key="Dashboard.Posture.RuleLock" Text="Rule Lock Guard" FontSize="12" Opacity="0.85" VerticalAlignment="Center" />
                                 <TextBlock x:Name="RuleLockStatusText" Grid.Column="2" Text="—" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" />
                             </Grid>
 
@@ -357,7 +358,7 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <Ellipse x:Name="BlocklistDot" Grid.Column="0" Width="8" Height="8" Fill="Gray" VerticalAlignment="Center" />
-                                <TextBlock Grid.Column="1" Text="Blocklist Subscriptions" FontSize="12" Opacity="0.85" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="1" loc:Localize.Key="Dashboard.Posture.Blocklists" Text="Blocklist Subscriptions" FontSize="12" Opacity="0.85" VerticalAlignment="Center" />
                                 <TextBlock x:Name="BlocklistStatusText" Grid.Column="2" Text="—" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" />
                             </Grid>
 
@@ -369,7 +370,7 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <Ellipse x:Name="NetSwitchDot" Grid.Column="0" Width="8" Height="8" Fill="Gray" VerticalAlignment="Center" />
-                                <TextBlock Grid.Column="1" Text="Network Auto-Switch" FontSize="12" Opacity="0.85" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="1" loc:Localize.Key="Dashboard.Posture.NetSwitch" Text="Network Auto-Switch" FontSize="12" Opacity="0.85" VerticalAlignment="Center" />
                                 <TextBlock x:Name="NetSwitchStatusText" Grid.Column="2" Text="—" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" />
                             </Grid>
 
@@ -381,7 +382,7 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <Ellipse x:Name="TempRulesDot" Grid.Column="0" Width="8" Height="8" Fill="Gray" VerticalAlignment="Center" />
-                                <TextBlock Grid.Column="1" Text="Temporary Rules" FontSize="12" Opacity="0.85" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="1" loc:Localize.Key="Dashboard.Posture.TempRules" Text="Temporary Rules" FontSize="12" Opacity="0.85" VerticalAlignment="Center" />
                                 <TextBlock x:Name="TempRulesStatusText" Grid.Column="2" Text="—" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" />
                             </Grid>
 
@@ -393,7 +394,7 @@
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
-                                <TextBlock Grid.Column="0" Text="Rule Breakdown" FontSize="12" Opacity="0.7" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="0" loc:Localize.Key="Dashboard.Posture.RuleBreakdown" Text="Rule Breakdown" FontSize="12" Opacity="0.7" VerticalAlignment="Center" />
                                 <TextBlock x:Name="RuleBreakdownText" Grid.Column="1" Text="—" FontSize="12" Opacity="0.9" VerticalAlignment="Center" />
                             </Grid>
 
@@ -405,7 +406,7 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <Ellipse x:Name="RuleHealthDot" Grid.Column="0" Width="8" Height="8" Fill="Gray" VerticalAlignment="Center" />
-                                <TextBlock Grid.Column="1" Text="Rule Health" FontSize="12" Opacity="0.7" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="1" loc:Localize.Key="Dashboard.Posture.RuleHealth" Text="Rule Health" FontSize="12" Opacity="0.7" VerticalAlignment="Center" />
                                 <TextBlock x:Name="RuleHealthText" Grid.Column="2" Text="—" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" />
                             </Grid>
                         </StackPanel>
@@ -424,14 +425,14 @@
                             </Grid.ColumnDefinitions>
                             <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                                 <FontIcon Glyph="&#xE81C;" FontSize="14" Opacity="0.85" VerticalAlignment="Center" />
-                                <TextBlock Text="Recent Blocked Connections" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                <TextBlock loc:Localize.Key="Dashboard.RecentBlocked.Title" Text="Recent Blocked Connections" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" />
                             </StackPanel>
                             <TextBlock x:Name="RecentBlockedSummaryText" Grid.Column="1" Text="" FontSize="11" Opacity="0.65" VerticalAlignment="Center" />
                         </Grid>
                     </Border>
 
                     <StackPanel Padding="16,12,16,8" Spacing="8">
-                        <TextBlock x:Name="EmptyRecentBlockedText" Text="No recent application blocks recorded." FontSize="12" Opacity="0.65" Visibility="Collapsed" Margin="0,0,0,8" />
+                        <TextBlock x:Name="EmptyRecentBlockedText" loc:Localize.Key="Dashboard.RecentBlocked.Empty" Text="No recent application blocks recorded." FontSize="12" Opacity="0.65" Visibility="Collapsed" Margin="0,0,0,8" />
 
                         <ItemsControl x:Name="RecentBlockedList">
                             <ItemsControl.ItemTemplate>

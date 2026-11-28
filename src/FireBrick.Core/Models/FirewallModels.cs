@@ -288,9 +288,16 @@ public sealed class AppSettingsDto
     public bool StartMinimizedToTray { get; set; }
     public bool IsSidebarOpen { get; set; } = false;
     public bool CompactAlertView { get; set; } = false;
+    public int? WindowX { get; set; }
+    public int? WindowY { get; set; }
+    public int? WindowWidth { get; set; }
+    public int? WindowHeight { get; set; }
+    public bool WindowMaximized { get; set; } = false;
     public string SearchEngine { get; set; } = "Google"; // Google, Bing, DuckDuckGo
     public bool SendDiagnosticsAndUsage { get; set; } = true;
     public string Theme { get; set; } = "System"; // System, Dark, Light
+    public string Language { get; set; } = "en";
+    public bool HasSelectedLanguage { get; set; } = false;
     public int MaxLogEntries { get; set; } = 1000;
     public List<NetworkProfileRuleDto> NetworkProfileRules { get; set; } = new();
     public List<BlocklistSubscriptionDto> Blocklists { get; set; } = new();
@@ -671,4 +678,179 @@ public sealed class BandwidthLimiterConfigDto
     public BandwidthLimiterMode Mode { get; set; } = BandwidthLimiterMode.Disabled;
     public bool AutoUnloadWinDivertWhenIdle { get; set; } = true;
     public List<BandwidthRuleDto> Rules { get; set; } = new();
+}
+
+public enum AdblockMode
+{
+    Disabled = 0,
+    HostsSync = 1,
+    LocalDnsProxy = 2,
+    WinDivert = 3
+}
+
+public sealed class AdblockListSubscriptionDto
+{
+    public string Id { get; set; } = Guid.NewGuid().ToString("N");
+    public string Name { get; set; } = string.Empty;
+    public string Category { get; set; } = "Ads";
+    public string Description { get; set; } = string.Empty;
+    public string SourceUrl { get; set; } = string.Empty;
+    public bool Enabled { get; set; } = true;
+    public int DomainCount { get; set; }
+    public DateTimeOffset? LastSyncedUtc { get; set; }
+    public string? LastError { get; set; }
+
+    [JsonIgnore]
+    public string StatusDisplay => !string.IsNullOrWhiteSpace(LastError)
+        ? $"Error: {LastError}"
+        : (LastSyncedUtc.HasValue
+            ? $"{DomainCount:N0} domains  •  Synced {LastSyncedUtc.Value.ToLocalTime():MMM d, HH:mm}"
+            : "Not synced yet");
+}
+
+public sealed class AdblockQueryEventDto
+{
+    public DateTimeOffset TimestampUtc { get; set; } = DateTimeOffset.UtcNow;
+    public string Domain { get; set; } = string.Empty;
+    public string Action { get; set; } = "Blocked";
+    public string MatchedList { get; set; } = string.Empty;
+    public string Source { get; set; } = "DNS";
+    public string ApplicationName { get; set; } = string.Empty;
+    public string ApplicationPath { get; set; } = string.Empty;
+    public string ClientIp { get; set; } = string.Empty;
+
+    [JsonIgnore]
+    public string TimeDisplay => TimestampUtc.ToLocalTime().ToString("HH:mm:ss");
+
+    [JsonIgnore]
+    public bool IsBlocked => string.Equals(Action, "Blocked", StringComparison.OrdinalIgnoreCase);
+
+    [JsonIgnore]
+    public string AppDisplay => string.IsNullOrWhiteSpace(ApplicationName)
+        ? (string.IsNullOrWhiteSpace(ClientIp) ? "System" : ClientIp)
+        : ApplicationName;
+}
+
+public sealed class AdblockStatusDto
+{
+    public AdblockMode Mode { get; set; } = AdblockMode.Disabled;
+    public bool IsActive { get; set; }
+    public bool IsWinDivertInstalled { get; set; }
+    public bool IsWinDivertDriverLoaded { get; set; }
+    public bool IsElevatedOrService { get; set; }
+    public int BlockedDomainCount { get; set; }
+    public long TotalQueriesToday { get; set; }
+    public long BlockedQueriesToday { get; set; }
+    public string UpstreamDns { get; set; } = "1.1.1.1";
+    public bool UseDohUpstream { get; set; } = true;
+    public bool InterceptSni { get; set; } = true;
+    public string StatusMessage { get; set; } = "Disabled";
+    public string? LastError { get; set; }
+}
+
+public sealed class AdblockConfigDto
+{
+    public AdblockMode Mode { get; set; } = AdblockMode.Disabled;
+    public string UpstreamDns { get; set; } = "1.1.1.1";
+    public bool UseDohUpstream { get; set; } = true;
+    public bool InterceptSni { get; set; } = true;
+    public List<AdblockListSubscriptionDto> Subscriptions { get; set; } = new();
+    public List<string> AllowlistDomains { get; set; } = new();
+    public List<string> CustomBlockDomains { get; set; } = new();
+    public List<string> BypassApps { get; set; } = new();
+}
+
+// ── Add-ons Suite Models ──
+
+public sealed class VpnKillSwitchConfigDto
+{
+    public bool Enabled { get; set; }
+    public string TargetAdapterName { get; set; } = string.Empty; // Empty = auto-detect VPN adapter
+    public bool AutoRestoreOnReconnect { get; set; } = true;
+}
+
+public sealed class VpnKillSwitchStatusDto
+{
+    public bool Enabled { get; set; }
+    public bool VpnConnected { get; set; }
+    public bool KillSwitchTriggered { get; set; }
+    public string ActiveAdapterName { get; set; } = string.Empty;
+    public List<string> DetectedVpnAdapters { get; set; } = new();
+    public string StatusMessage { get; set; } = "Disabled";
+    public DateTimeOffset? LastTriggeredUtc { get; set; }
+}
+
+public sealed class ScheduledRuleDto
+{
+    public string Id { get; set; } = Guid.NewGuid().ToString("N");
+    public string Name { get; set; } = string.Empty;
+    public string ApplicationPath { get; set; } = string.Empty;
+    public RuleAction Action { get; set; } = RuleAction.Block;
+    public RuleDirection Direction { get; set; } = RuleDirection.Outbound;
+    public string StartTime { get; set; } = "09:00"; // HH:mm
+    public string EndTime { get; set; } = "17:00";   // HH:mm
+    public List<DayOfWeek> Days { get; set; } = [DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday, DayOfWeek.Friday];
+    public bool Enabled { get; set; } = true;
+    public bool IsCurrentlyActive { get; set; }
+
+    [JsonIgnore]
+    public string DisplayApp => string.IsNullOrWhiteSpace(ApplicationPath) ? "All Traffic" : Path.GetFileName(ApplicationPath);
+
+    [JsonIgnore]
+    public string ScheduleDisplay => $"{StartTime}–{EndTime} ({Days.Count}d) • {Action}";
+
+    [JsonIgnore]
+    public string ActiveBadge => IsCurrentlyActive ? "Active Now" : "Scheduled";
+}
+
+public sealed class OfflineGeoIpStatusDto
+{
+    public bool IsInstalled { get; set; }
+    public int RangeCount { get; set; }
+    public string DatabasePath { get; set; } = string.Empty;
+    public DateTimeOffset? LastUpdatedUtc { get; set; }
+    public List<string> BlockedCountries { get; set; } = new();
+    public string StatusMessage { get; set; } = "Not installed";
+}
+
+public sealed class LanDeviceDto
+{
+    public string IpAddress { get; set; } = string.Empty;
+    public string MacAddress { get; set; } = string.Empty;
+    public string InterfaceName { get; set; } = string.Empty;
+    public bool IsTrusted { get; set; }
+    public bool IsNewAlert { get; set; }
+    public DateTimeOffset FirstSeenUtc { get; set; } = DateTimeOffset.UtcNow;
+    public DateTimeOffset LastSeenUtc { get; set; } = DateTimeOffset.UtcNow;
+
+    [JsonIgnore]
+    public string TrustBadge => IsTrusted ? "Trusted" : (IsNewAlert ? "NEW / Unknown" : "Unknown");
+}
+
+public sealed class ThreatIntelConfigDto
+{
+    public string VirusTotalApiKey { get; set; } = string.Empty;
+    public string AbuseIpDbApiKey { get; set; } = string.Empty;
+}
+
+public sealed class ThreatIntelResultDto
+{
+    public string Target { get; set; } = string.Empty;
+    public string Provider { get; set; } = string.Empty;
+    public bool Success { get; set; }
+    public string Summary { get; set; } = string.Empty;
+    public int MaliciousCount { get; set; }
+    public int TotalEngines { get; set; }
+    public int AbuseConfidenceScore { get; set; }
+    public string? Error { get; set; }
+}
+
+public sealed class AddonsConfigDto
+{
+    public VpnKillSwitchConfigDto VpnKillSwitch { get; set; } = new();
+    public List<ScheduledRuleDto> ScheduledRules { get; set; } = new();
+    public List<string> GeoBlockedCountries { get; set; } = new();
+    public bool LanMonitorEnabled { get; set; }
+    public List<LanDeviceDto> KnownLanDevices { get; set; } = new();
+    public ThreatIntelConfigDto ThreatIntel { get; set; } = new();
 }

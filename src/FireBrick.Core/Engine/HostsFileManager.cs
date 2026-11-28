@@ -39,7 +39,12 @@ public sealed class HostsFileManager
             ? File.ReadAllText(_hostsPath, Encoding.UTF8)
             : string.Empty;
 
-        var entries = ParseEntries(raw);
+        // Omit FireBrick's managed Adblock fenced section from Hosts File Editor so large lists don't overflow IPC
+        string displayRaw = raw.Contains(AdblockHostsSyncEngine.BeginMarker, StringComparison.Ordinal)
+            ? AdblockHostsSyncEngine.RemoveFencedBlock(raw)
+            : raw;
+
+        var entries = ParseEntries(displayRaw);
         DateTimeOffset? modified = File.Exists(_hostsPath)
             ? new DateTimeOffset(File.GetLastWriteTimeUtc(_hostsPath), TimeSpan.Zero)
             : null;
@@ -47,7 +52,7 @@ public sealed class HostsFileManager
         return new HostsFileDocumentDto
         {
             FilePath = _hostsPath,
-            RawContent = raw,
+            RawContent = displayRaw,
             Entries = entries,
             HasBackup = File.Exists(_backupPath),
             LastModifiedUtc = modified
